@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from "react";
 import { MotionConfig, motion } from "motion/react";
 import {
@@ -15,20 +16,28 @@ import {
   Volume2,
   X,
 } from "lucide-react";
+
 import { ApiKeyModal, ApiKeyPanel } from "./components/ApiKeyModal";
 import { AccessGate } from "./components/AccessGate";
 import { AudioPlayer } from "./components/AudioPlayer";
 import { LandingHero } from "./components/LandingHero";
 import { ExperienceSections } from "./components/ExperienceSections";
+
 import type {
   GeneratedTake,
   GenerationStatus,
   ModelQuotaError,
   SupportedTtsModel,
+  SupportedVoice,
   TtsApiError,
   TtsApiSuccess,
 } from "./types";
-import { base64ToWavData, extractWaveformPeaks, formatTime } from "./utils/audio";
+
+import {
+  base64ToWavData,
+  extractWaveformPeaks,
+  formatTime,
+} from "./utils/audio";
 
 const MAX_TEXT_LENGTH = 8000;
 const MAX_STYLE_LENGTH = 500;
@@ -38,22 +47,58 @@ const MODEL_OPTIONS: ReadonlyArray<{
   title: string;
   subtitle: string;
 }> = [
-    {
-      id: "gemini-3.8-flash-tts",
-      title: "3.8 Flash TTS",
-      subtitle: "Flagship expressive delivery",
-    },
-    {
-      id: "gemini-3.8-flash-lite-tts",
-      title: "3.8 Flash-Lite TTS",
-      subtitle: "Fast, lightweight synthesis",
-    },
-    {
-      id: "gemini-2.5-flash-preview-tts",
-      title: "2.5 Flash Preview TTS",
-      subtitle: "2.5 preview voice synthesis",
-    },
-  ];
+  {
+    id: "gemini-3.8-flash-tts",
+    title: "3.8 Flash TTS",
+    subtitle: "Flagship expressive delivery",
+  },
+  {
+    id: "gemini-3.8-flash-lite-tts",
+    title: "3.8 Flash-Lite TTS",
+    subtitle: "Fast, lightweight synthesis",
+  },
+  {
+    id: "gemini-2.5-flash-preview-tts",
+    title: "2.5 Flash Preview TTS",
+    subtitle: "2.5 preview voice synthesis",
+  },
+];
+
+const VOICE_OPTIONS: ReadonlyArray<{
+  id: SupportedVoice;
+  description: string;
+}> = [
+  { id: "Leda", description: "Youthful · Female" },
+  { id: "Achernar", description: "Soft · Female" },
+  { id: "Achird", description: "Friendly · Male" },
+  { id: "Algenib", description: "Gravelly · Male" },
+  { id: "Algieba", description: "Smooth · Male" },
+  { id: "Alnilam", description: "Firm · Male" },
+  { id: "Aoede", description: "Breezy · Female" },
+  { id: "Autonoe", description: "Bright · Female" },
+  { id: "Callirrhoe", description: "Easy-going · Female" },
+  { id: "Charon", description: "Informative · Male" },
+  { id: "Despina", description: "Smooth · Female" },
+  { id: "Enceladus", description: "Breathy · Male" },
+  { id: "Erinome", description: "Clear · Female" },
+  { id: "Fenrir", description: "Excitable · Male" },
+  { id: "Gacrux", description: "Mature · Female" },
+  { id: "Iapetus", description: "Clear · Male" },
+  { id: "Kore", description: "Firm · Female" },
+  { id: "Laomedeia", description: "Upbeat · Female" },
+  { id: "Orus", description: "Firm · Male" },
+  { id: "Puck", description: "Upbeat · Male" },
+  { id: "Pulcherrima", description: "Forward · Female" },
+  { id: "Rasalgethi", description: "Informative · Male" },
+  { id: "Sadachbia", description: "Lively · Male" },
+  { id: "Sadaltager", description: "Knowledgeable · Male" },
+  { id: "Schedar", description: "Even · Male" },
+  { id: "Sulafat", description: "Warm · Female" },
+  { id: "Umbriel", description: "Easy-going · Male" },
+  { id: "Vindemiatrix", description: "Gentle · Female" },
+  { id: "Zephyr", description: "Bright · Female" },
+  { id: "Zubenelgenubi", description: "Casual · Male" },
+];
 
 const TONE_PRESETS = [
   {
@@ -129,13 +174,17 @@ function maskApiKey(key: string): string {
 }
 
 export default function App() {
-  // Strictly in-memory session state for BYOK; never stored in localStorage, sessionStorage, or cookies.
+  // BYOK key remains in React memory only.
   const [userApiKey, setUserApiKey] = useState<string>("");
+
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
   const [theme, setTheme] = useState<"light" | "dark">(() => {
     if (typeof window === "undefined") return "light";
-    return window.localStorage.getItem("leda-theme") === "dark" ? "dark" : "light";
+    return window.localStorage.getItem("leda-theme") === "dark"
+      ? "dark"
+      : "light";
   });
 
   useEffect(() => {
@@ -145,22 +194,31 @@ export default function App() {
 
   const [selectedModel, setSelectedModel] =
     useState<SupportedTtsModel>("gemini-3.8-flash-tts");
+
+  // Leda remains the default voice.
+  const [selectedVoice, setSelectedVoice] =
+    useState<SupportedVoice>("Leda");
+
   const [text, setText] = useState(
     "Hey there! Welcome to Leda Voice Studio. Notice how natural speech flows when the pacing rises and falls like a real conversation, rather than reading every word at the exact same speed."
   );
+
   const [style, setStyle] = useState("");
   const [status, setStatus] = useState<GenerationStatus>("idle");
   const [progressNote, setProgressNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
   const [quotaErrorsByModel, setQuotaErrorsByModel] = useState<
     Partial<Record<SupportedTtsModel, ModelQuotaError>>
   >({});
+
   const [takes, setTakes] = useState<GeneratedTake[]>([]);
   const [activeTakeId, setActiveTakeId] = useState<string | null>(null);
 
   const studioRef = useRef<HTMLElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const takesRef = useRef<GeneratedTake[]>([]);
+
   takesRef.current = takes;
 
   useEffect(() => {
@@ -173,19 +231,32 @@ export default function App() {
 
   const hasApiKey = userApiKey.trim().length > 0;
   const isGenerating = status === "generating";
-  const activeTake = takes.find((t) => t.id === activeTakeId) ?? takes[0] ?? null;
+
+  const activeTake =
+    takes.find((take) => take.id === activeTakeId) ?? takes[0] ?? null;
+
   const trimmedText = text.trim();
   const wordCount = trimmedText ? trimmedText.split(/\s+/).length : 0;
 
   const selectedStyleLabel =
-    TONE_PRESETS.find((preset) => preset.instruction === style.trim())?.label ??
-    (style.trim() || "Natural conversation (default)");
+    TONE_PRESETS.find(
+      (preset) => preset.instruction === style.trim()
+    )?.label ?? (style.trim() || "Natural conversation (default)");
+
+  const selectedVoiceDescription =
+    VOICE_OPTIONS.find((voice) => voice.id === selectedVoice)?.description ??
+    "";
 
   const activeModelQuotaError = quotaErrorsByModel[selectedModel];
 
   const handleStartCreating = () => {
     setMobileMenuOpen(false);
-    studioRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+    studioRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+
     setTimeout(() => {
       if (hasApiKey) {
         textareaRef.current?.focus();
@@ -196,7 +267,10 @@ export default function App() {
   const handleSaveApiKey = (newKey: string) => {
     setUserApiKey(newKey);
     setError(null);
-    if (status === "error") setStatus("idle");
+
+    if (status === "error") {
+      setStatus("idle");
+    }
   };
 
   const handleClearApiKey = () => {
@@ -209,6 +283,16 @@ export default function App() {
   const handleSelectModel = (modelId: SupportedTtsModel) => {
     setSelectedModel(modelId);
     setError(null);
+
+    if (status === "error") {
+      setStatus("idle");
+    }
+  };
+
+  const handleSelectVoice = (voiceName: SupportedVoice) => {
+    setSelectedVoice(voiceName);
+    setError(null);
+
     if (status === "error") {
       setStatus("idle");
     }
@@ -217,7 +301,8 @@ export default function App() {
   const synthesizeSpeech = async (
     targetText: string,
     targetStyle: string,
-    targetModel: SupportedTtsModel
+    targetModel: SupportedTtsModel,
+    targetVoice: SupportedVoice
   ) => {
     if (!hasApiKey) {
       setIsSettingsOpen(true);
@@ -236,10 +321,11 @@ export default function App() {
 
     setError(null);
     setStatus("generating");
+
     setProgressNote(
       cleanText.length > 1150
-        ? `Synthesizing multi-section speech with Leda on ${targetModel}...`
-        : `Synthesizing expressive speech with Leda on ${targetModel}...`
+        ? `Synthesizing multi-section speech with ${targetVoice} on ${targetModel}...`
+        : `Synthesizing speech with ${targetVoice} on ${targetModel}...`
     );
 
     try {
@@ -251,6 +337,7 @@ export default function App() {
         },
         body: JSON.stringify({
           model: targetModel,
+          voice: targetVoice,
           text: cleanText,
           style: cleanStyle,
         }),
@@ -275,8 +362,9 @@ export default function App() {
           const isDaily = Boolean(
             payload && "isDailyQuota" in payload && payload.isDailyQuota
           );
-          setQuotaErrorsByModel((prev) => ({
-            ...prev,
+
+          setQuotaErrorsByModel((previous) => ({
+            ...previous,
             [targetModel]: {
               message,
               isDailyQuota: isDaily,
@@ -294,7 +382,11 @@ export default function App() {
         return;
       }
 
-      if (!payload || !("audioBase64" in payload) || !payload.audioBase64) {
+      if (
+        !payload ||
+        !("audioBase64" in payload) ||
+        !payload.audioBase64
+      ) {
         setError(
           `${targetModel} returned an unexpected response without valid audio data.`
         );
@@ -303,10 +395,12 @@ export default function App() {
         return;
       }
 
-      setQuotaErrorsByModel((prev) => {
-        if (!prev[targetModel]) return prev;
-        const next = { ...prev };
+      setQuotaErrorsByModel((previous) => {
+        if (!previous[targetModel]) return previous;
+
+        const next = { ...previous };
         delete next[targetModel];
+
         return next;
       });
 
@@ -334,7 +428,7 @@ export default function App() {
         }),
       };
 
-      setTakes((prev) => [nextTake, ...prev]);
+      setTakes((previous) => [nextTake, ...previous]);
       setActiveTakeId(nextTake.id);
       setStatus("success");
       setProgressNote(null);
@@ -342,6 +436,7 @@ export default function App() {
       setError(
         `Unable to reach the speech synthesis service for ${targetModel}. Check your connection and try again.`
       );
+
       setStatus("error");
       setProgressNote(null);
     }
@@ -351,36 +446,59 @@ export default function App() {
     if (event) {
       event.preventDefault();
     }
-    await synthesizeSpeech(text, style, selectedModel);
+
+    await synthesizeSpeech(
+      text,
+      style,
+      selectedModel,
+      selectedVoice
+    );
   };
 
   const handleRegenerate = async (take: GeneratedTake) => {
     if (isGenerating) return;
+
     setText(take.text);
     setStyle(take.style);
-    await synthesizeSpeech(take.text, take.style, selectedModel);
+    setSelectedVoice(take.voiceName);
+
+    await synthesizeSpeech(
+      take.text,
+      take.style,
+      selectedModel,
+      take.voiceName
+    );
   };
 
   const handleDownloadWav = (take: GeneratedTake) => {
-    const timestamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+    const timestamp = new Date()
+      .toISOString()
+      .replace(/[:.]/g, "-")
+      .slice(0, 19);
+
     const link = document.createElement("a");
     link.href = take.audioUrl;
-    link.download = `leda-speech-${timestamp}.wav`;
+    link.download = `${take.voiceName.toLowerCase()}-speech-${timestamp}.wav`;
+
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
   };
 
   const handleDeleteTake = (id: string) => {
-    setTakes((prev) => {
-      const target = prev.find((item) => item.id === id);
+    setTakes((previous) => {
+      const target = previous.find((item) => item.id === id);
+
       if (target) {
         URL.revokeObjectURL(target.audioUrl);
       }
-      const remaining = prev.filter((item) => item.id !== id);
+
+      const remaining = previous.filter((item) => item.id !== id);
+
       if (activeTakeId === id) {
         setActiveTakeId(remaining[0]?.id ?? null);
       }
+
       return remaining;
     });
   };
@@ -388,21 +506,37 @@ export default function App() {
   const handleClearScript = () => {
     setText("");
     setError(null);
-    if (status === "error") setStatus("idle");
+
+    if (status === "error") {
+      setStatus("idle");
+    }
+
     textareaRef.current?.focus();
   };
 
-  const handleLoadSample = (sample: (typeof SAMPLE_SCRIPTS)[number]) => {
+  const handleLoadSample = (
+    sample: (typeof SAMPLE_SCRIPTS)[number]
+  ) => {
     setText(sample.text);
     setStyle(sample.style);
     setError(null);
-    if (status === "error") setStatus("idle");
+
+    if (status === "error") {
+      setStatus("idle");
+    }
+
     textareaRef.current?.focus();
   };
 
-  const handleTextareaKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+  const handleTextareaKeyDown = (
+    event: React.KeyboardEvent<HTMLTextAreaElement>
+  ) => {
+    if (
+      (event.metaKey || event.ctrlKey) &&
+      event.key === "Enter"
+    ) {
       event.preventDefault();
+
       if (!isGenerating && hasApiKey) {
         void handleGenerate();
       }
@@ -414,7 +548,7 @@ export default function App() {
       <AccessGate>
         <MotionConfig reducedMotion="user">
           <div className="min-h-screen flex flex-col bg-white text-[#1d1d1f]">
-            {/* Top Navigation Bar (3-zone contract) */}
+            {/* Top Navigation */}
             <header className="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-black/[0.08]">
               <div className="max-w-[1200px] mx-auto px-6 h-16 flex items-center justify-between gap-8">
                 <a
@@ -433,34 +567,19 @@ export default function App() {
                   aria-label="Primary navigation"
                   className="hidden md:flex items-center gap-7 text-sm font-medium text-[#6e6e73]"
                 >
-                  <a
-                    href="#overview"
-                    className="hover:text-[#0071e3] transition-colors whitespace-nowrap shrink-0"
-                  >
+                  <a href="#overview" className="hover:text-[#0071e3] transition-colors whitespace-nowrap shrink-0">
                     Overview
                   </a>
-                  <a
-                    href="#capabilities"
-                    className="hover:text-[#0071e3] transition-colors whitespace-nowrap shrink-0"
-                  >
+                  <a href="#capabilities" className="hover:text-[#0071e3] transition-colors whitespace-nowrap shrink-0">
                     Capabilities
                   </a>
-                  <a
-                    href="#studio"
-                    className="hover:text-[#0071e3] transition-colors whitespace-nowrap shrink-0"
-                  >
+                  <a href="#studio" className="hover:text-[#0071e3] transition-colors whitespace-nowrap shrink-0">
                     Studio
                   </a>
-                  <a
-                    href="#legal"
-                    className="hover:text-[#0071e3] transition-colors whitespace-nowrap shrink-0"
-                  >
+                  <a href="#legal" className="hover:text-[#0071e3] transition-colors whitespace-nowrap shrink-0">
                     Terms & Privacy
                   </a>
-                  <a
-                    href="#security"
-                    className="hover:text-[#0071e3] transition-colors whitespace-nowrap shrink-0"
-                  >
+                  <a href="#security" className="hover:text-[#0071e3] transition-colors whitespace-nowrap shrink-0">
                     Security
                   </a>
                 </nav>
@@ -468,13 +587,22 @@ export default function App() {
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
-                    onClick={() => setTheme((current) => current === "dark" ? "light" : "dark")}
+                    onClick={() =>
+                      setTheme((current) =>
+                        current === "dark" ? "light" : "dark"
+                      )
+                    }
                     aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
                     title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
                     className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/[0.12] bg-white/60 text-[#424245] transition-all duration-300 hover:-translate-y-0.5 hover:text-[#0071e3] cursor-pointer"
                   >
-                    {theme === "dark" ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
+                    {theme === "dark" ? (
+                      <Sun className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <Moon className="h-4 w-4" aria-hidden="true" />
+                    )}
                   </button>
+
                   <button
                     type="button"
                     onClick={() => setIsSettingsOpen(true)}
@@ -486,7 +614,7 @@ export default function App() {
 
                   <button
                     type="button"
-                    onClick={() => setMobileMenuOpen((prev) => !prev)}
+                    onClick={() => setMobileMenuOpen((previous) => !previous)}
                     aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
                     aria-expanded={mobileMenuOpen}
                     className="md:hidden w-10 h-10 rounded-lg border border-black/[0.12] text-[#424245] hover:text-[#0071e3] flex items-center justify-center cursor-pointer"
@@ -505,41 +633,22 @@ export default function App() {
                   aria-label="Mobile navigation"
                   className="md:hidden border-t border-black/[0.08] bg-white px-6 py-4 flex flex-col gap-3 text-sm text-[#424245]"
                 >
-                  <a
-                    href="#overview"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="py-1.5 hover:text-[#0071e3]"
-                  >
-                    Overview
-                  </a>
-                  <a
-                    href="#capabilities"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="py-1.5 hover:text-[#0071e3]"
-                  >
-                    Capabilities
-                  </a>
-                  <a
-                    href="#studio"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="py-1.5 hover:text-[#0071e3]"
-                  >
-                    Studio
-                  </a>
-                  <a
-                    href="#legal"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="py-1.5 hover:text-[#0071e3]"
-                  >
-                    Terms & Privacy
-                  </a>
-                  <a
-                    href="#security"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="py-1.5 hover:text-[#0071e3]"
-                  >
-                    Security
-                  </a>
+                  {[
+                    ["#overview", "Overview"],
+                    ["#capabilities", "Capabilities"],
+                    ["#studio", "Studio"],
+                    ["#legal", "Terms & Privacy"],
+                    ["#security", "Security"],
+                  ].map(([href, label]) => (
+                    <a
+                      key={href}
+                      href={href}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="py-1.5 hover:text-[#0071e3]"
+                    >
+                      {label}
+                    </a>
+                  ))}
                 </nav>
               )}
             </header>
@@ -559,10 +668,16 @@ export default function App() {
                     <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1d1d1f] text-balance">
                       Voice Studio
                     </h2>
+
                     <p className="text-xs sm:text-sm text-[#6e6e73]">
-                      Voice: Leda (Locked) <span aria-hidden="true">·</span> Active Model:{" "}
-                      <span className="font-mono text-[#424245]">{selectedModel}</span>{" "}
-                      <span aria-hidden="true">·</span> Style: {selectedStyleLabel}
+                      Voice: {selectedVoice}{" "}
+                      <span aria-hidden="true">·</span>{" "}
+                      Active Model:{" "}
+                      <span className="font-mono text-[#424245]">
+                        {selectedModel}
+                      </span>{" "}
+                      <span aria-hidden="true">·</span>{" "}
+                      Style: {selectedStyleLabel}
                     </p>
                   </div>
 
@@ -573,7 +688,10 @@ export default function App() {
                       className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-[#424245] bg-[#f5f5f7] border border-black/[0.10] hover:border-black/[0.18] hover:text-[#0071e3] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <KeyRound className="w-3.5 h-3.5 text-[#0071e3]" aria-hidden="true" />
-                      Key: <span className="font-mono">{maskApiKey(userApiKey)}</span>
+                      Key:{" "}
+                      <span className="font-mono">
+                        {maskApiKey(userApiKey)}
+                      </span>
                     </button>
                   )}
                 </div>
@@ -582,7 +700,10 @@ export default function App() {
                   <motion.div
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                    transition={{
+                      duration: 0.35,
+                      ease: [0.16, 1, 0.3, 1],
+                    }}
                     className="max-w-2xl mx-auto rounded-lg border border-black/[0.10] bg-[#f5f5f7] p-6 sm:p-8"
                   >
                     <ApiKeyPanel
@@ -595,18 +716,22 @@ export default function App() {
                   </motion.div>
                 ) : (
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                    {/* Left Column: Model Selector, Script & Delivery Styles */}
+                    {/* Left Column */}
                     <form
                       id="script-editor"
                       onSubmit={handleGenerate}
                       className="lg:col-span-7 bg-[#f5f5f7] border border-black/[0.09] rounded-lg p-6 flex flex-col gap-6"
                     >
                       {/* Model Selector */}
-                      <div id="model-selector" className="flex flex-col gap-2.5">
+                      <div
+                        id="model-selector"
+                        className="flex flex-col gap-2.5"
+                      >
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-sm font-semibold text-[#1d1d1f]">
                             Gemini TTS Model
                           </span>
+
                           <span className="text-xs font-mono text-[#6e6e73]">
                             Active: {selectedModel}
                           </span>
@@ -618,8 +743,12 @@ export default function App() {
                           className="grid grid-cols-1 sm:grid-cols-3 gap-2.5"
                         >
                           {MODEL_OPTIONS.map((option) => {
-                            const isSelected = selectedModel === option.id;
-                            const quotaInfo = quotaErrorsByModel[option.id];
+                            const isSelected =
+                              selectedModel === option.id;
+
+                            const quotaInfo =
+                              quotaErrorsByModel[option.id];
+
                             return (
                               <button
                                 key={option.id}
@@ -627,16 +756,20 @@ export default function App() {
                                 role="radio"
                                 aria-checked={isSelected}
                                 disabled={isGenerating}
-                                onClick={() => handleSelectModel(option.id)}
-                                className={`text-left rounded-lg border px-3.5 py-3 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${isSelected
+                                onClick={() =>
+                                  handleSelectModel(option.id)
+                                }
+                                className={`text-left rounded-lg border px-3.5 py-3 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                                  isSelected
                                     ? "border-[#0071e3]/80 bg-[#0071e3]/[0.08] text-[#1d1d1f]"
                                     : "border-black/[0.09] bg-white text-[#424245] hover:border-black/[0.18] hover:text-[#0071e3]"
-                                  }`}
+                                }`}
                               >
                                 <div className="flex items-center justify-between gap-2">
                                   <span className="text-xs font-semibold truncate text-[#1d1d1f]">
                                     {option.title}
                                   </span>
+
                                   {quotaInfo && (
                                     <AlertTriangle
                                       className="w-3.5 h-3.5 text-amber-400 shrink-0"
@@ -644,12 +777,17 @@ export default function App() {
                                     />
                                   )}
                                 </div>
+
                                 <p className="text-[11px] font-mono text-[#86868b] mt-0.5 truncate">
                                   {option.id}
                                 </p>
+
                                 <p
-                                  className={`text-[11px] mt-1.5 truncate ${quotaInfo ? "text-amber-300 font-medium" : "text-[#6e6e73]"
-                                    }`}
+                                  className={`text-[11px] mt-1.5 truncate ${
+                                    quotaInfo
+                                      ? "text-amber-300 font-medium"
+                                      : "text-[#6e6e73]"
+                                  }`}
                                 >
                                   {quotaInfo
                                     ? quotaInfo.isDailyQuota
@@ -671,12 +809,56 @@ export default function App() {
                               className="w-4 h-4 text-amber-400 mt-0.5 shrink-0"
                               aria-hidden="true"
                             />
+
                             <span>
                               {activeModelQuotaError.message} (Recorded at{" "}
                               {activeModelQuotaError.occurredAt})
                             </span>
                           </div>
                         )}
+                      </div>
+
+                      {/* Voice Selector */}
+                      <div
+                        id="voice-selector"
+                        className="pt-5 border-t border-black/[0.07] flex flex-col gap-2.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <label
+                            htmlFor="tts-voice-select"
+                            className="text-sm font-semibold text-[#1d1d1f]"
+                          >
+                            AI Voice
+                          </label>
+
+                          <span className="text-xs text-[#86868b]">
+                            {VOICE_OPTIONS.length} available voices
+                          </span>
+                        </div>
+
+                        <select
+                          id="tts-voice-select"
+                          value={selectedVoice}
+                          disabled={isGenerating}
+                          onChange={(event) =>
+                            handleSelectVoice(
+                              event.target.value as SupportedVoice
+                            )
+                          }
+                          className="w-full rounded-lg border border-black/[0.10] bg-white px-4 py-3 text-sm text-[#1d1d1f] focus:border-[#0071e3] focus:outline-none focus:ring-2 focus:ring-[#0071e3]/20 transition-colors disabled:opacity-50"
+                        >
+                          {VOICE_OPTIONS.map((voice) => (
+                            <option key={voice.id} value={voice.id}>
+                              {voice.id} — {voice.description}
+                              {voice.id === "Leda" ? " (Default)" : ""}
+                            </option>
+                          ))}
+                        </select>
+
+                        <p className="text-xs text-[#86868b]">
+                          Selected: {selectedVoice} ·{" "}
+                          {selectedVoiceDescription}
+                        </p>
                       </div>
 
                       {/* Script Textarea Header */}
@@ -689,7 +871,10 @@ export default function App() {
                         </label>
 
                         <div className="flex items-center gap-3 text-xs">
-                          <span className="text-[#86868b] hidden sm:inline">Samples:</span>
+                          <span className="text-[#86868b] hidden sm:inline">
+                            Samples:
+                          </span>
+
                           {SAMPLE_SCRIPTS.map((sample) => (
                             <button
                               key={sample.label}
@@ -709,24 +894,33 @@ export default function App() {
                           ref={textareaRef}
                           id="tts-text-input"
                           value={text}
-                          onChange={(e) => {
-                            setText(e.target.value);
-                            if (error) setError(null);
-                            if (status === "error") setStatus("idle");
+                          onChange={(event) => {
+                            setText(event.target.value);
+
+                            if (error) {
+                              setError(null);
+                            }
+
+                            if (status === "error") {
+                              setStatus("idle");
+                            }
                           }}
                           onKeyDown={handleTextareaKeyDown}
                           rows={7}
                           maxLength={MAX_TEXT_LENGTH}
-                          placeholder="Type or paste the text you want Leda to read aloud. Use punctuation and paragraph breaks for natural breathing..."
+                          placeholder="Type or paste the text you want your selected voice to read aloud. Use punctuation and paragraph breaks for natural breathing..."
                           className="w-full rounded-lg border border-black/[0.10] bg-white px-4 py-3.5 text-[15px] leading-relaxed text-[#1d1d1f] placeholder:text-[#86868b] focus:border-[#0071e3] focus:outline-none focus:ring-2 focus:ring-[#0071e3]/20 transition-colors resize-y min-h-[185px]"
                         />
 
                         <div className="flex items-center justify-between text-xs text-[#86868b]">
                           <span className="font-mono tabular-nums">
-                            {wordCount} {wordCount === 1 ? "word" : "words"}{" "}
-                            <span aria-hidden="true">·</span> {text.length.toLocaleString()} /{" "}
+                            {wordCount}{" "}
+                            {wordCount === 1 ? "word" : "words"}{" "}
+                            <span aria-hidden="true">·</span>{" "}
+                            {text.length.toLocaleString()} /{" "}
                             {MAX_TEXT_LENGTH.toLocaleString()} chars
                           </span>
+
                           {text.length > 0 && (
                             <button
                               type="button"
@@ -750,8 +944,11 @@ export default function App() {
                             className="text-sm font-semibold text-[#1d1d1f]"
                           >
                             Speaking Style{" "}
-                            <span className="font-normal text-[#86868b]">(Optional)</span>
+                            <span className="font-normal text-[#86868b]">
+                              (Optional)
+                            </span>
                           </label>
+
                           {style.trim().length > 0 && (
                             <button
                               type="button"
@@ -767,7 +964,9 @@ export default function App() {
                           id="tts-style-input"
                           type="text"
                           value={style}
-                          onChange={(e) => setStyle(e.target.value)}
+                          onChange={(event) =>
+                            setStyle(event.target.value)
+                          }
                           maxLength={MAX_STYLE_LENGTH}
                           placeholder="Leave blank for natural conversation, or enter custom speaking instructions..."
                           className="w-full rounded-lg border border-black/[0.10] bg-white px-4 py-2.5 text-sm text-[#1d1d1f] placeholder:text-[#86868b] focus:border-[#0071e3] focus:outline-none focus:ring-2 focus:ring-[#0071e3]/20 transition-colors"
@@ -779,16 +978,21 @@ export default function App() {
                           aria-label="Speaking style presets"
                         >
                           {TONE_PRESETS.map((preset) => {
-                            const isSelected = style.trim() === preset.instruction;
+                            const isSelected =
+                              style.trim() === preset.instruction;
+
                             return (
                               <button
                                 key={preset.label}
                                 type="button"
-                                onClick={() => setStyle(preset.instruction)}
-                                className={`px-3 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${isSelected
+                                onClick={() =>
+                                  setStyle(preset.instruction)
+                                }
+                                className={`px-3 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                                  isSelected
                                     ? "bg-[#1d1d1f] text-white border-[#1d1d1f]"
                                     : "bg-white border-black/[0.10] text-[#6e6e73] hover:text-[#0071e3] hover:border-black/[0.20]"
-                                  }`}
+                                }`}
                               >
                                 {preset.label}
                               </button>
@@ -808,6 +1012,7 @@ export default function App() {
                             className="w-4 h-4 animate-spin text-[#0071e3] shrink-0"
                             aria-hidden="true"
                           />
+
                           <span>{progressNote}</span>
                         </div>
                       )}
@@ -823,8 +1028,10 @@ export default function App() {
                               className="w-4 h-4 text-red-400 mt-0.5 shrink-0"
                               aria-hidden="true"
                             />
+
                             <span>{error}</span>
                           </div>
+
                           <button
                             type="button"
                             onClick={() => setError(null)}
@@ -836,7 +1043,7 @@ export default function App() {
                         </div>
                       )}
 
-                      {/* Primary Action Row */}
+                      {/* Primary Action */}
                       <div className="pt-2 flex flex-wrap items-center justify-between gap-4">
                         <button
                           type="submit"
@@ -845,25 +1052,38 @@ export default function App() {
                         >
                           {isGenerating ? (
                             <>
-                              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                              <Loader2
+                                className="w-4 h-4 animate-spin"
+                                aria-hidden="true"
+                              />
                               Generating Speech...
                             </>
                           ) : (
                             <>
-                              <Volume2 className="w-4 h-4" aria-hidden="true" />
+                              <Volume2
+                                className="w-4 h-4"
+                                aria-hidden="true"
+                              />
                               Generate Speech
                             </>
                           )}
                         </button>
 
                         <span className="text-xs text-[#86868b]">
-                          Press <kbd className="font-mono text-[#424245]">Ctrl</kbd> +{" "}
-                          <kbd className="font-mono text-[#424245]">Enter</kbd> to generate
+                          Press{" "}
+                          <kbd className="font-mono text-[#424245]">
+                            Ctrl
+                          </kbd>{" "}
+                          +{" "}
+                          <kbd className="font-mono text-[#424245]">
+                            Enter
+                          </kbd>{" "}
+                          to generate
                         </span>
                       </div>
                     </form>
 
-                    {/* Right Column: Audio Player & Session Takes */}
+                    {/* Right Column: Audio Player & History */}
                     <div className="lg:col-span-5 flex flex-col gap-6">
                       <AudioPlayer
                         take={activeTake}
@@ -884,19 +1104,26 @@ export default function App() {
                           <h2 className="text-base font-semibold tracking-tight text-[#1d1d1f]">
                             Recent Takes
                           </h2>
+
                           <span className="text-xs font-mono tabular-nums text-[#86868b]">
-                            {takes.length} {takes.length === 1 ? "take" : "takes"}
+                            {takes.length}{" "}
+                            {takes.length === 1 ? "take" : "takes"}
                           </span>
                         </div>
 
                         {takes.length === 0 ? (
                           <p className="text-xs text-[#86868b] py-4 border-t border-black/[0.07]">
-                            Generated clips from this session will appear here so you can compare models and delivery styles, regenerate, or re-download WAV files.
+                            Generated clips from this session will appear
+                            here so you can compare voices, models, and
+                            delivery styles, regenerate, or re-download WAV
+                            files.
                           </p>
                         ) : (
                           <ul className="divide-y divide-black/[0.07] border-t border-black/[0.07]">
                             {takes.map((item) => {
-                              const isActive = activeTake?.id === item.id;
+                              const isActive =
+                                activeTake?.id === item.id;
+
                               return (
                                 <li
                                   key={item.id}
@@ -904,54 +1131,80 @@ export default function App() {
                                 >
                                   <button
                                     type="button"
-                                    onClick={() => setActiveTakeId(item.id)}
+                                    onClick={() =>
+                                      setActiveTakeId(item.id)
+                                    }
                                     className="flex-1 min-w-0 text-left group cursor-pointer"
                                   >
                                     <div className="flex items-center gap-2">
                                       <Play
-                                        className={`w-3.5 h-3.5 shrink-0 ${isActive
+                                        className={`w-3.5 h-3.5 shrink-0 ${
+                                          isActive
                                             ? "text-[#0071e3]"
                                             : "text-[#86868b] group-hover:text-[#0071e3]"
-                                          }`}
+                                        }`}
                                         aria-hidden="true"
                                       />
+
                                       <span
-                                        className={`text-sm font-medium truncate ${isActive
+                                        className={`text-sm font-medium truncate ${
+                                          isActive
                                             ? "text-[#1d1d1f]"
                                             : "text-[#424245] group-hover:text-[#0071e3]"
-                                          }`}
+                                        }`}
                                       >
                                         {item.text}
                                       </span>
                                     </div>
+
                                     <p className="text-xs text-[#86868b] mt-1 pl-5.5 truncate">
-                                      {item.model} <span aria-hidden="true">·</span>{" "}
-                                      {item.appliedStyle} <span aria-hidden="true">·</span>{" "}
-                                      <span className="font-mono tabular-nums">
-                                        {formatTime(item.durationSeconds ?? 0)}
+                                      <span className="font-semibold text-[#424245]">
+                                        {item.voiceName}
                                       </span>{" "}
-                                      <span aria-hidden="true">·</span> {item.createdAt}
+                                      <span aria-hidden="true">·</span>{" "}
+                                      {item.model}{" "}
+                                      <span aria-hidden="true">·</span>{" "}
+                                      {item.appliedStyle}{" "}
+                                      <span aria-hidden="true">·</span>{" "}
+                                      <span className="font-mono tabular-nums">
+                                        {formatTime(
+                                          item.durationSeconds ?? 0
+                                        )}
+                                      </span>{" "}
+                                      <span aria-hidden="true">·</span>{" "}
+                                      {item.createdAt}
                                     </p>
                                   </button>
 
                                   <div className="flex items-center gap-1 shrink-0">
                                     <button
                                       type="button"
-                                      onClick={() => handleDownloadWav(item)}
+                                      onClick={() =>
+                                        handleDownloadWav(item)
+                                      }
                                       aria-label="Download WAV"
                                       title="Download WAV"
                                       className="w-8 h-8 rounded-md text-[#6e6e73] hover:text-[#0071e3] hover:bg-black/[0.04] flex items-center justify-center transition-colors cursor-pointer"
                                     >
-                                      <Download className="w-4 h-4" aria-hidden="true" />
+                                      <Download
+                                        className="w-4 h-4"
+                                        aria-hidden="true"
+                                      />
                                     </button>
+
                                     <button
                                       type="button"
-                                      onClick={() => handleDeleteTake(item.id)}
+                                      onClick={() =>
+                                        handleDeleteTake(item.id)
+                                      }
                                       aria-label="Remove take"
                                       title="Remove take"
                                       className="w-8 h-8 rounded-md text-[#86868b] hover:text-red-400 hover:bg-red-500/10 flex items-center justify-center transition-colors cursor-pointer"
                                     >
-                                      <Trash2 className="w-4 h-4" aria-hidden="true" />
+                                      <Trash2
+                                        className="w-4 h-4"
+                                        aria-hidden="true"
+                                      />
                                     </button>
                                   </div>
                                 </li>
@@ -967,7 +1220,7 @@ export default function App() {
 
               <ExperienceSections />
 
-              {/* BYOK Architecture & Security Trust Section */}
+              {/* BYOK Security */}
               <section
                 id="security"
                 aria-label="BYOK security and usage responsibility"
@@ -976,13 +1229,20 @@ export default function App() {
                 <div className="max-w-[1200px] mx-auto px-6 py-14 grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
                   <div className="md:col-span-5 flex flex-col gap-2">
                     <div className="flex items-center gap-2 text-[#424245]">
-                      <Shield className="w-4 h-4 text-[#0071e3]" aria-hidden="true" />
+                      <Shield
+                        className="w-4 h-4 text-[#0071e3]"
+                        aria-hidden="true"
+                      />
+
                       <h2 className="text-lg font-semibold tracking-tight text-[#1d1d1f]">
                         BYOK Security &amp; Trust Boundary
                       </h2>
                     </div>
+
                     <p className="text-sm text-[#6e6e73] leading-relaxed">
-                      Every user supplies their own Gemini API key from Google AI Studio and is responsible for their own API usage, quota, and billing.
+                      Every user supplies their own Gemini API key from
+                      Google AI Studio and is responsible for their own API
+                      usage, quota, and billing.
                     </p>
                   </div>
 
@@ -991,18 +1251,33 @@ export default function App() {
                       <h3 className="text-sm font-medium text-[#1d1d1f] mb-1.5">
                         Browser &amp; Network Handling
                       </h3>
+
                       <p>
-                        Keys are held strictly in React in-memory state for the active tab only—never saved to{" "}
-                        <code className="font-mono text-[#424245]">localStorage</code>,{" "}
-                        <code className="font-mono text-[#424245]">sessionStorage</code>, cookies, or URLs—and sent only via HTTPS request headers.
+                        Keys are held strictly in React in-memory state for
+                        the active tab only—never saved to{" "}
+                        <code className="font-mono text-[#424245]">
+                          localStorage
+                        </code>
+                        ,{" "}
+                        <code className="font-mono text-[#424245]">
+                          sessionStorage
+                        </code>
+                        , cookies, or URLs—and sent only via HTTPS request
+                        headers.
                       </p>
                     </div>
+
                     <div>
                       <h3 className="text-sm font-medium text-[#1d1d1f] mb-1.5">
                         Server Request Execution
                       </h3>
+
                       <p>
-                        The backend forwards your key in request-scoped memory to Google&apos;s Gemini API and discards it immediately after synthesis. Because requests proxy through the backend, the server operator technically processes the key in transit.
+                        The backend forwards your key in request-scoped
+                        memory to Google&apos;s Gemini API and discards it
+                        immediately after synthesis. Because requests proxy
+                        through the backend, the server operator technically
+                        processes the key in transit.
                       </p>
                     </div>
                   </div>
@@ -1010,29 +1285,68 @@ export default function App() {
               </section>
             </main>
 
-            {/* Developer details: replace these sample values before publishing. */}
+            {/* Footer */}
             <footer className="border-t border-black/[0.08] bg-white">
               <div className="mx-auto max-w-[1200px] px-6 py-8">
                 <div className="flex flex-col gap-7 border-b border-black/[0.08] pb-7 sm:flex-row sm:items-end sm:justify-between">
                   <div>
-                    <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#86868b]">Designed & developed by</p>
-                    {/* EDIT: developer name and role */}
-                    <h2 className="text-base font-semibold text-[#1d1d1f]">Sravankumar</h2>
-                    <p className="mt-1 text-xs text-[#86868b]">Independent Developer · Creator of Leda Voice Studio</p>
+                    <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#86868b]">
+                      Designed &amp; developed by
+                    </p>
+
+                    <h2 className="text-base font-semibold text-[#1d1d1f]">
+                      Sravankumar
+                    </h2>
+
+                    <p className="mt-1 text-xs text-[#86868b]">
+                      Independent Developer · Creator of Leda Voice Studio
+                    </p>
                   </div>
+
                   <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs">
-                    {/* EDIT: replace email, GitHub and portfolio with your real details */}
-                    <a href="mailto:sravanedubilli@gmail.com" className="text-[#424245] hover:text-[#0071e3]">sravanedubilli@gmail.com</a>
-                    <a href="https://github.com/sravan747" target="_blank" rel="noreferrer" className="text-[#424245] hover:text-[#0071e3]">GitHub</a>
-                    <a href="https://sravannkumar.vercel.app/" target="_blank" rel="noreferrer" className="text-[#424245] hover:text-[#0071e3]">Portfolio</a>
+                    <a
+                      href="mailto:sravanedubilli@gmail.com"
+                      className="text-[#424245] hover:text-[#0071e3]"
+                    >
+                      sravanedubilli@gmail.com
+                    </a>
+
+                    <a
+                      href="https://github.com/sravan747"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-[#424245] hover:text-[#0071e3]"
+                    >
+                      GitHub
+                    </a>
+
+                    <a
+                      href="https://sravannkumar.vercel.app/"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-[#424245] hover:text-[#0071e3]"
+                    >
+                      Portfolio
+                    </a>
                   </div>
                 </div>
+
                 <div className="flex flex-wrap items-center justify-between gap-4 pt-5 text-xs text-[#86868b]">
-                  <span>Leda Voice Studio · Voice locked to Leda</span>
+                  <span>Leda Voice Studio · Default voice: Leda</span>
+
                   <div className="flex flex-wrap gap-4">
-                    <a href="#legal" className="hover:text-[#0071e3]">Terms</a>
-                    <a href="#legal" className="hover:text-[#0071e3]">Privacy</a>
-                    <a href="#legal" className="hover:text-[#0071e3]">Cookies</a>
+                    <a href="#legal" className="hover:text-[#0071e3]">
+                      Terms
+                    </a>
+
+                    <a href="#legal" className="hover:text-[#0071e3]">
+                      Privacy
+                    </a>
+
+                    <a href="#legal" className="hover:text-[#0071e3]">
+                      Cookies
+                    </a>
+
                     <span>BYOK · 24 kHz Mono WAV</span>
                   </div>
                 </div>
