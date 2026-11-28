@@ -1,0 +1,4 @@
+{
+  "summary":  "Security audit summary for Leda Voice Studio covering strict BYOK key boundaries, request-scoped memory handling, input validation, and dependency verification.",
+  "updatedAt":  "2026-11-28T12:53:56.105848224Z"
+}

@@ -1,0 +1,349 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #ffffff;
+    color: #1d1d1f;
+    color-scheme: light;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+  }
+}
+
+@keyframes ambientDrift {
+  0%, 100% {
+    transform: translate3d(-4%, -2%, 0) scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate3d(4%, 3%, 0) scale(1.06);
+    opacity: 0.65;
+  }
+}
+
+.ambient-glow {
+  animation: ambientDrift 14s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-glow {
+    animation: none;
+  }
+}
+
+/* Custom accessible range slider styling for dark studio controls */
+input[type="range"].studio-range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].studio-range:focus-visible {
+  outline: 2px solid #0071e3;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+input[type="range"].studio-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 9999px;
+}
+
+input[type="range"].studio-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2px solid #0071e3;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+  margin-top: -4px;
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+input[type="range"].studio-range:hover::-webkit-slider-thumb {
+  transform: scale(1.2);
+}
+
+input[type="range"].studio-range::-moz-range-track {
+  height: 4px;
+  border-radius: 9999px;
+}
+
+input[type="range"].studio-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2px solid #0071e3;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+
+/* Apple-inspired access and consent screens */
+.access-screen {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 28px 18px;
+  background: #f5f5f7;
+  color: #1d1d1f;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+}
+.access-card {
+  width: min(100%, 440px);
+  padding: 34px;
+  border: 1px solid rgba(0,0,0,.08);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 18px 60px rgba(0,0,0,.07);
+}
+.access-eyebrow {
+  margin-bottom: 26px;
+  color: #6e6e73;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .12em;
+}
+.access-card h1 {
+  margin: 0 0 12px;
+  font-size: clamp(25px, 5vw, 32px);
+  line-height: 1.12;
+  letter-spacing: -.035em;
+  font-weight: 650;
+}
+.access-card p {
+  color: #6e6e73;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.access-actions {
+  display: grid;
+  gap: 9px;
+  margin-top: 24px;
+}
+.access-primary, .access-secondary {
+  min-height: 42px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease;
+}
+.access-primary {
+  border: 1px solid #0071e3;
+  background: #0071e3;
+  color: white;
+}
+.access-primary:hover { background: #0077ed; }
+.access-secondary {
+  border: 1px solid rgba(0,0,0,.14);
+  background: #fff;
+  color: #1d1d1f;
+}
+.access-secondary:hover { background: #f5f5f7; }
+.access-card .access-footnote {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(0,0,0,.08);
+  font-size: 10px;
+  color: #86868b;
+}
+@media (max-width: 480px) {
+  .access-card { padding: 26px 22px; }
+}
+
+/* Subtle scroll and interaction polish; motion is disabled for reduced-motion users. */
+html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+.access-card-wide { width: min(100%, 620px); }
+.agreement-scroll { max-height: 260px; overflow-y: auto; margin-top: 20px; padding: 18px; border: 1px solid rgba(0,0,0,.08); border-radius: 12px; background: #f5f5f7; }
+.agreement-scroll h2 { margin: 0 0 6px; color: #1d1d1f; font-size: 12px; font-weight: 650; }
+.agreement-scroll p { margin: 0 0 16px; font-size: 11px; line-height: 1.7; }
+.agreement-scroll p:last-child { margin-bottom: 0; }
+.agreement-check { display: flex; align-items: flex-start; gap: 10px; margin-top: 18px; color: #424245; font-size: 11px; line-height: 1.6; cursor: pointer; }
+.agreement-check input { margin-top: 2px; accent-color: #0071e3; flex: 0 0 auto; }
+
+/* Leda visual refresh: quieter typography, translucent surfaces and a page-wide ambient glow. */
+:root {
+  font-family: "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 14px;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html {
+  background: #f7f8fb;
+  color: #20232b;
+  transition: background-color 300ms ease, color 300ms ease;
+}
+
+body {
+  position: relative;
+  isolation: isolate;
+  min-width: 320px;
+  background: transparent;
+  font-size: 0.92rem;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: -18vh -12vw;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 12% 8%, rgba(125, 105, 255, .13), transparent 34%),
+    radial-gradient(ellipse at 88% 24%, rgba(66, 153, 225, .11), transparent 32%),
+    radial-gradient(ellipse at 48% 78%, rgba(180, 120, 255, .09), transparent 38%);
+  filter: blur(28px);
+  animation: pageGlow 22s ease-in-out infinite alternate;
+}
+
+@keyframes pageGlow {
+  from { transform: translate3d(-1.5%, -1%, 0) scale(1); opacity: .72; }
+  to { transform: translate3d(1.5%, 1%, 0) scale(1.06); opacity: 1; }
+}
+
+/* A slightly smaller type scale without changing the content hierarchy. */
+body :is(p, li, label, input, textarea, button, summary) { letter-spacing: -.008em; }
+body :is(h1, h2, h3) { letter-spacing: -.035em; }
+
+/* Smooth, restrained transitions for interactive surfaces. */
+button, a, input, textarea, select, details, article {
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+  transition-duration: 220ms;
+  transition-timing-function: cubic-bezier(.2,.7,.2,1);
+}
+
+/* Dark theme: true black + white, with a restrained warm Claude-like ambient glow. */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  background: #000;
+  color: #fff;
+}
+html[data-theme="dark"] body,
+html[data-theme="dark"] #root,
+html[data-theme="dark"] #root > div,
+html[data-theme="dark"] main,
+html[data-theme="dark"] main > section {
+  background-color: #000 !important;
+  color: #fff;
+}
+html[data-theme="dark"] body::before {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(217, 119, 87, .19), transparent 35%),
+    radial-gradient(ellipse at 8% 42%, rgba(190, 105, 78, .09), transparent 34%),
+    radial-gradient(ellipse at 92% 78%, rgba(224, 151, 116, .075), transparent 36%);
+  filter: blur(42px);
+  opacity: .9;
+}
+html[data-theme="dark"] #overview .ambient-glow {
+  background: radial-gradient(ellipse at center, rgba(217, 119, 87, .2), rgba(181, 103, 78, .08) 48%, transparent 76%) !important;
+}
+html[data-theme="dark"] [class~="bg-white"],
+html[data-theme="dark"] [class~="bg-white/85"] {
+  background-color: rgba(255, 255, 255, .045) !important;
+}
+html[data-theme="dark"] [class~="bg-[#f5f5f7]"],
+html[data-theme="dark"] [class~="bg-[#f7f8fb]"] {
+  background-color: rgba(255, 255, 255, .025) !important;
+}
+html[data-theme="dark"] [class~="text-[#1d1d1f]"],
+html[data-theme="dark"] [class~="text-[#20232b]"],
+html[data-theme="dark"] [class~="text-[#424245]"],
+html[data-theme="dark"] [class~="text-[#0071e3]"] {
+  color: #fff !important;
+}
+html[data-theme="dark"] [class~="text-[#6e6e73]"],
+html[data-theme="dark"] [class~="text-[#86868b]"] {
+  color: #b8b8b8 !important;
+}
+html[data-theme="dark"] [class*="border-black/"] {
+  border-color: rgba(255, 255, 255, .13) !important;
+}
+html[data-theme="dark"] [class*="bg-[#0071e3]"] {
+  background-color: #fff !important;
+  color: #000 !important;
+}
+html[data-theme="dark"] [class~="bg-[#1d1d1f]"] {
+  background-color: #fff !important;
+  color: #000 !important;
+}
+html[data-theme="dark"] [class*="bg-gradient-to-t"] {
+  background: linear-gradient(to top, #fff, rgba(255,255,255,.28)) !important;
+}
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] input:not([type="checkbox"]),
+html[data-theme="dark"] select {
+  background-color: #080808 !important;
+  color: #fff !important;
+  border-color: rgba(255,255,255,.2) !important;
+}
+html[data-theme="dark"] textarea::placeholder,
+html[data-theme="dark"] input::placeholder { color: #858585 !important; }
+html[data-theme="dark"] header,
+html[data-theme="dark"] footer {
+  background-color: rgba(0, 0, 0, .9) !important;
+  color: #fff !important;
+  border-color: rgba(255,255,255,.14) !important;
+}
+html[data-theme="dark"] .access-screen { background: #000; color: #fff; }
+html[data-theme="dark"] .access-card {
+  background: rgba(12,12,12,.94);
+  color: #fff;
+  border-color: rgba(255,255,255,.14);
+}
+html[data-theme="dark"] .access-card h1,
+html[data-theme="dark"] .agreement-scroll h2 { color: #fff; }
+html[data-theme="dark"] .access-card p,
+html[data-theme="dark"] .agreement-check { color: #b8b8b8; }
+html[data-theme="dark"] .agreement-scroll {
+  background: #080808;
+  border-color: rgba(255,255,255,.14);
+}
+html[data-theme="dark"] .access-secondary {
+  background: #080808;
+  color: #fff;
+  border-color: rgba(255,255,255,.2);
+}
+html[data-theme="dark"] .access-primary {
+  background: #fff;
+  color: #000;
+  border-color: #fff;
+}
+html[data-theme="dark"] [class*="shadow-"] {
+  box-shadow: 0 14px 44px rgba(0,0,0,.55) !important;
+}
+html[data-theme="dark"] main section article,
+html[data-theme="dark"] main section form,
+html[data-theme="dark"] main section .rounded-2xl,
+html[data-theme="dark"] main section .rounded-xl {
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+html[data-theme="dark"] a:hover,
+html[data-theme="dark"] button:hover { opacity: .82; }
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+  button, a, input, textarea, select, details, article { transition-duration: .01ms; }
+}
