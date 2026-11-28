@@ -38,22 +38,22 @@ const MODEL_OPTIONS: ReadonlyArray<{
   title: string;
   subtitle: string;
 }> = [
-  {
-    id: "gemini-3.8-flash-tts",
-    title: "3.8 Flash TTS",
-    subtitle: "Flagship expressive delivery",
-  },
-  {
-    id: "gemini-3.8-flash-lite-tts",
-    title: "3.8 Flash-Lite TTS",
-    subtitle: "Fast, lightweight synthesis",
-  },
-  {
-    id: "gemini-2.5-flash-preview-tts",
-    title: "2.5 Flash Preview TTS",
-    subtitle: "2.5 preview voice synthesis",
-  },
-];
+    {
+      id: "gemini-3.8-flash-tts",
+      title: "3.8 Flash TTS",
+      subtitle: "Flagship expressive delivery",
+    },
+    {
+      id: "gemini-3.8-flash-lite-tts",
+      title: "3.8 Flash-Lite TTS",
+      subtitle: "Fast, lightweight synthesis",
+    },
+    {
+      id: "gemini-2.5-flash-preview-tts",
+      title: "2.5 Flash Preview TTS",
+      subtitle: "2.5 preview voice synthesis",
+    },
+  ];
 
 const TONE_PRESETS = [
   {
@@ -412,643 +412,643 @@ export default function App() {
   return (
     <>
       <AccessGate>
-      <MotionConfig reducedMotion="user">
-      <div className="min-h-screen flex flex-col bg-white text-[#1d1d1f]">
-        {/* Top Navigation Bar (3-zone contract) */}
-        <header className="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-black/[0.08]">
-          <div className="max-w-[1200px] mx-auto px-6 h-16 flex items-center justify-between gap-8">
-            <a
-              href="#overview"
-              className="text-base font-bold tracking-tight text-[#1d1d1f] whitespace-nowrap shrink-0"
-            >
-              Leda Studio
-            </a>
+        <MotionConfig reducedMotion="user">
+          <div className="min-h-screen flex flex-col bg-white text-[#1d1d1f]">
+            {/* Top Navigation Bar (3-zone contract) */}
+            <header className="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-black/[0.08]">
+              <div className="max-w-[1200px] mx-auto px-6 h-16 flex items-center justify-between gap-8">
+                <a
+                  href="#overview"
+                  className="inline-flex items-center gap-2 text-base font-bold tracking-tight text-[#1d1d1f] whitespace-nowrap shrink-0"
+                >
+                  <img
+                    src="/logo.png"
+                    alt="Leda Voice Studio"
+                    className="h-8 w-auto object-contain"
+                  />
+                  <span>Leda Studio</span>
+                </a>
 
-            <nav
-              aria-label="Primary navigation"
-              className="hidden md:flex items-center gap-7 text-sm font-medium text-[#6e6e73]"
-            >
-              <a
-                href="#overview"
-                className="hover:text-[#0071e3] transition-colors whitespace-nowrap shrink-0"
-              >
-                Overview
-              </a>
-              <a
-                href="#capabilities"
-                className="hover:text-[#0071e3] transition-colors whitespace-nowrap shrink-0"
-              >
-                Capabilities
-              </a>
-              <a
-                href="#studio"
-                className="hover:text-[#0071e3] transition-colors whitespace-nowrap shrink-0"
-              >
-                Studio
-              </a>
-              <a
-                href="#legal"
-                className="hover:text-[#0071e3] transition-colors whitespace-nowrap shrink-0"
-              >
-                Terms & Privacy
-              </a>
-              <a
-                href="#security"
-                className="hover:text-[#0071e3] transition-colors whitespace-nowrap shrink-0"
-              >
-                Security
-              </a>
-            </nav>
+                <nav
+                  aria-label="Primary navigation"
+                  className="hidden md:flex items-center gap-7 text-sm font-medium text-[#6e6e73]"
+                >
+                  <a
+                    href="#overview"
+                    className="hover:text-[#0071e3] transition-colors whitespace-nowrap shrink-0"
+                  >
+                    Overview
+                  </a>
+                  <a
+                    href="#capabilities"
+                    className="hover:text-[#0071e3] transition-colors whitespace-nowrap shrink-0"
+                  >
+                    Capabilities
+                  </a>
+                  <a
+                    href="#studio"
+                    className="hover:text-[#0071e3] transition-colors whitespace-nowrap shrink-0"
+                  >
+                    Studio
+                  </a>
+                  <a
+                    href="#legal"
+                    className="hover:text-[#0071e3] transition-colors whitespace-nowrap shrink-0"
+                  >
+                    Terms & Privacy
+                  </a>
+                  <a
+                    href="#security"
+                    className="hover:text-[#0071e3] transition-colors whitespace-nowrap shrink-0"
+                  >
+                    Security
+                  </a>
+                </nav>
 
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setTheme((current) => current === "dark" ? "light" : "dark")}
-                aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-                title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/[0.12] bg-white/60 text-[#424245] transition-all duration-300 hover:-translate-y-0.5 hover:text-[#0071e3] cursor-pointer"
-              >
-                {theme === "dark" ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsSettingsOpen(true)}
-                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-[#1d1d1f] bg-[#f5f5f7] border border-black/[0.12] hover:bg-black/[0.04] rounded-full transition-colors whitespace-nowrap shrink-0 min-h-[38px] cursor-pointer"
-              >
-                <KeyRound className="w-3.5 h-3.5 text-[#0071e3]" aria-hidden="true" />
-                {hasApiKey ? "API Key Active" : "Set API Key"}
-              </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setTheme((current) => current === "dark" ? "light" : "dark")}
+                    aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+                    title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/[0.12] bg-white/60 text-[#424245] transition-all duration-300 hover:-translate-y-0.5 hover:text-[#0071e3] cursor-pointer"
+                  >
+                    {theme === "dark" ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsSettingsOpen(true)}
+                    className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-[#1d1d1f] bg-[#f5f5f7] border border-black/[0.12] hover:bg-black/[0.04] rounded-full transition-colors whitespace-nowrap shrink-0 min-h-[38px] cursor-pointer"
+                  >
+                    <KeyRound className="w-3.5 h-3.5 text-[#0071e3]" aria-hidden="true" />
+                    {hasApiKey ? "API Key Active" : "Set API Key"}
+                  </button>
 
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen((prev) => !prev)}
-                aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-                aria-expanded={mobileMenuOpen}
-                className="md:hidden w-10 h-10 rounded-lg border border-black/[0.12] text-[#424245] hover:text-[#0071e3] flex items-center justify-center cursor-pointer"
-              >
-                {mobileMenuOpen ? (
-                  <X className="w-4 h-4" aria-hidden="true" />
-                ) : (
-                  <Menu className="w-4 h-4" aria-hidden="true" />
-                )}
-              </button>
-            </div>
-          </div>
-
-          {mobileMenuOpen && (
-            <nav
-              aria-label="Mobile navigation"
-              className="md:hidden border-t border-black/[0.08] bg-white px-6 py-4 flex flex-col gap-3 text-sm text-[#424245]"
-            >
-              <a
-                href="#overview"
-                onClick={() => setMobileMenuOpen(false)}
-                className="py-1.5 hover:text-[#0071e3]"
-              >
-                Overview
-              </a>
-              <a
-                href="#capabilities"
-                onClick={() => setMobileMenuOpen(false)}
-                className="py-1.5 hover:text-[#0071e3]"
-              >
-                Capabilities
-              </a>
-              <a
-                href="#studio"
-                onClick={() => setMobileMenuOpen(false)}
-                className="py-1.5 hover:text-[#0071e3]"
-              >
-                Studio
-              </a>
-              <a
-                href="#legal"
-                onClick={() => setMobileMenuOpen(false)}
-                className="py-1.5 hover:text-[#0071e3]"
-              >
-                Terms & Privacy
-              </a>
-              <a
-                href="#security"
-                onClick={() => setMobileMenuOpen(false)}
-                className="py-1.5 hover:text-[#0071e3]"
-              >
-                Security
-              </a>
-            </nav>
-          )}
-        </header>
-
-        <main className="flex-1">
-          <LandingHero onStartCreating={handleStartCreating} />
-
-          {/* Voice Studio Workspace */}
-          <section
-            ref={studioRef}
-            id="studio"
-            aria-label="Voice Studio Workspace"
-            className="max-w-[1200px] mx-auto px-6 py-16 sm:py-20"
-          >
-            <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
-              <div className="flex flex-col gap-2">
-                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1d1d1f] text-balance">
-                  Voice Studio
-                </h2>
-                <p className="text-xs sm:text-sm text-[#6e6e73]">
-                  Voice: Leda (Locked) <span aria-hidden="true">·</span> Active Model:{" "}
-                  <span className="font-mono text-[#424245]">{selectedModel}</span>{" "}
-                  <span aria-hidden="true">·</span> Style: {selectedStyleLabel}
-                </p>
+                  <button
+                    type="button"
+                    onClick={() => setMobileMenuOpen((prev) => !prev)}
+                    aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+                    aria-expanded={mobileMenuOpen}
+                    className="md:hidden w-10 h-10 rounded-lg border border-black/[0.12] text-[#424245] hover:text-[#0071e3] flex items-center justify-center cursor-pointer"
+                  >
+                    {mobileMenuOpen ? (
+                      <X className="w-4 h-4" aria-hidden="true" />
+                    ) : (
+                      <Menu className="w-4 h-4" aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
               </div>
 
-              {hasApiKey && (
-                <button
-                  type="button"
-                  onClick={() => setIsSettingsOpen(true)}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-[#424245] bg-[#f5f5f7] border border-black/[0.10] hover:border-black/[0.18] hover:text-[#0071e3] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              {mobileMenuOpen && (
+                <nav
+                  aria-label="Mobile navigation"
+                  className="md:hidden border-t border-black/[0.08] bg-white px-6 py-4 flex flex-col gap-3 text-sm text-[#424245]"
                 >
-                  <KeyRound className="w-3.5 h-3.5 text-[#0071e3]" aria-hidden="true" />
-                  Key: <span className="font-mono">{maskApiKey(userApiKey)}</span>
-                </button>
+                  <a
+                    href="#overview"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="py-1.5 hover:text-[#0071e3]"
+                  >
+                    Overview
+                  </a>
+                  <a
+                    href="#capabilities"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="py-1.5 hover:text-[#0071e3]"
+                  >
+                    Capabilities
+                  </a>
+                  <a
+                    href="#studio"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="py-1.5 hover:text-[#0071e3]"
+                  >
+                    Studio
+                  </a>
+                  <a
+                    href="#legal"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="py-1.5 hover:text-[#0071e3]"
+                  >
+                    Terms & Privacy
+                  </a>
+                  <a
+                    href="#security"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="py-1.5 hover:text-[#0071e3]"
+                  >
+                    Security
+                  </a>
+                </nav>
               )}
-            </div>
+            </header>
 
-            {!hasApiKey ? (
-              <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                className="max-w-2xl mx-auto rounded-lg border border-black/[0.10] bg-[#f5f5f7] p-6 sm:p-8"
+            <main className="flex-1">
+              <LandingHero onStartCreating={handleStartCreating} />
+
+              {/* Voice Studio Workspace */}
+              <section
+                ref={studioRef}
+                id="studio"
+                aria-label="Voice Studio Workspace"
+                className="max-w-[1200px] mx-auto px-6 py-16 sm:py-20"
               >
-                <ApiKeyPanel
-                  variant="inline"
-                  hasKey={false}
-                  maskedPreview=""
-                  onSaveKey={handleSaveApiKey}
-                  onClearKey={handleClearApiKey}
-                />
-              </motion.div>
-            ) : (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                {/* Left Column: Model Selector, Script & Delivery Styles */}
-                <form
-                  id="script-editor"
-                  onSubmit={handleGenerate}
-                  className="lg:col-span-7 bg-[#f5f5f7] border border-black/[0.09] rounded-lg p-6 flex flex-col gap-6"
-                >
-                  {/* Model Selector */}
-                  <div id="model-selector" className="flex flex-col gap-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-semibold text-[#1d1d1f]">
-                        Gemini TTS Model
-                      </span>
-                      <span className="text-xs font-mono text-[#6e6e73]">
-                        Active: {selectedModel}
-                      </span>
-                    </div>
-
-                    <div
-                      role="radiogroup"
-                      aria-label="Select Gemini TTS model"
-                      className="grid grid-cols-1 sm:grid-cols-3 gap-2.5"
-                    >
-                      {MODEL_OPTIONS.map((option) => {
-                        const isSelected = selectedModel === option.id;
-                        const quotaInfo = quotaErrorsByModel[option.id];
-                        return (
-                          <button
-                            key={option.id}
-                            type="button"
-                            role="radio"
-                            aria-checked={isSelected}
-                            disabled={isGenerating}
-                            onClick={() => handleSelectModel(option.id)}
-                            className={`text-left rounded-lg border px-3.5 py-3 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-                              isSelected
-                                ? "border-[#0071e3]/80 bg-[#0071e3]/[0.08] text-[#1d1d1f]"
-                                : "border-black/[0.09] bg-white text-[#424245] hover:border-black/[0.18] hover:text-[#0071e3]"
-                            }`}
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-xs font-semibold truncate text-[#1d1d1f]">
-                                {option.title}
-                              </span>
-                              {quotaInfo && (
-                                <AlertTriangle
-                                  className="w-3.5 h-3.5 text-amber-400 shrink-0"
-                                  aria-label="Quota limit reached"
-                                />
-                              )}
-                            </div>
-                            <p className="text-[11px] font-mono text-[#86868b] mt-0.5 truncate">
-                              {option.id}
-                            </p>
-                            <p
-                              className={`text-[11px] mt-1.5 truncate ${
-                                quotaInfo ? "text-amber-300 font-medium" : "text-[#6e6e73]"
-                              }`}
-                            >
-                              {quotaInfo
-                                ? quotaInfo.isDailyQuota
-                                  ? "Daily quota exhausted"
-                                  : "Rate limit reached"
-                                : option.subtitle}
-                            </p>
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {activeModelQuotaError && !error && (
-                      <div
-                        role="status"
-                        className="flex items-start gap-2.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200"
-                      >
-                        <AlertTriangle
-                          className="w-4 h-4 text-amber-400 mt-0.5 shrink-0"
-                          aria-hidden="true"
-                        />
-                        <span>
-                          {activeModelQuotaError.message} (Recorded at{" "}
-                          {activeModelQuotaError.occurredAt})
-                        </span>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Script Textarea Header */}
-                  <div className="pt-5 border-t border-black/[0.07] flex flex-wrap items-center justify-between gap-3">
-                    <label
-                      htmlFor="tts-text-input"
-                      className="text-sm font-semibold text-[#1d1d1f]"
-                    >
-                      Script to Read Aloud
-                    </label>
-
-                    <div className="flex items-center gap-3 text-xs">
-                      <span className="text-[#86868b] hidden sm:inline">Samples:</span>
-                      {SAMPLE_SCRIPTS.map((sample) => (
-                        <button
-                          key={sample.label}
-                          type="button"
-                          onClick={() => handleLoadSample(sample)}
-                          className="text-[#6e6e73] hover:text-[#0071e3] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                        >
-                          {sample.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Script Textarea */}
+                <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
                   <div className="flex flex-col gap-2">
-                    <textarea
-                      ref={textareaRef}
-                      id="tts-text-input"
-                      value={text}
-                      onChange={(e) => {
-                        setText(e.target.value);
-                        if (error) setError(null);
-                        if (status === "error") setStatus("idle");
-                      }}
-                      onKeyDown={handleTextareaKeyDown}
-                      rows={7}
-                      maxLength={MAX_TEXT_LENGTH}
-                      placeholder="Type or paste the text you want Leda to read aloud. Use punctuation and paragraph breaks for natural breathing..."
-                      className="w-full rounded-lg border border-black/[0.10] bg-white px-4 py-3.5 text-[15px] leading-relaxed text-[#1d1d1f] placeholder:text-[#86868b] focus:border-[#0071e3] focus:outline-none focus:ring-2 focus:ring-[#0071e3]/20 transition-colors resize-y min-h-[185px]"
-                    />
-
-                    <div className="flex items-center justify-between text-xs text-[#86868b]">
-                      <span className="font-mono tabular-nums">
-                        {wordCount} {wordCount === 1 ? "word" : "words"}{" "}
-                        <span aria-hidden="true">·</span> {text.length.toLocaleString()} /{" "}
-                        {MAX_TEXT_LENGTH.toLocaleString()} chars
-                      </span>
-                      {text.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={handleClearScript}
-                          className="text-[#6e6e73] hover:text-[#0071e3] transition-colors cursor-pointer"
-                        >
-                          Clear text
-                        </button>
-                      )}
-                    </div>
+                    <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1d1d1f] text-balance">
+                      Voice Studio
+                    </h2>
+                    <p className="text-xs sm:text-sm text-[#6e6e73]">
+                      Voice: Leda (Locked) <span aria-hidden="true">·</span> Active Model:{" "}
+                      <span className="font-mono text-[#424245]">{selectedModel}</span>{" "}
+                      <span aria-hidden="true">·</span> Style: {selectedStyleLabel}
+                    </p>
                   </div>
 
-                  {/* Delivery Style */}
-                  <div
-                    id="tone-presets"
-                    className="pt-5 border-t border-black/[0.07] flex flex-col gap-3"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <label
-                        htmlFor="tts-style-input"
-                        className="text-sm font-semibold text-[#1d1d1f]"
-                      >
-                        Speaking Style{" "}
-                        <span className="font-normal text-[#86868b]">(Optional)</span>
-                      </label>
-                      {style.trim().length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => setStyle("")}
-                          className="text-xs text-[#6e6e73] hover:text-[#0071e3] transition-colors cursor-pointer"
-                        >
-                          Use natural default
-                        </button>
-                      )}
-                    </div>
-
-                    <input
-                      id="tts-style-input"
-                      type="text"
-                      value={style}
-                      onChange={(e) => setStyle(e.target.value)}
-                      maxLength={MAX_STYLE_LENGTH}
-                      placeholder="Leave blank for natural conversation, or enter custom speaking instructions..."
-                      className="w-full rounded-lg border border-black/[0.10] bg-white px-4 py-2.5 text-sm text-[#1d1d1f] placeholder:text-[#86868b] focus:border-[#0071e3] focus:outline-none focus:ring-2 focus:ring-[#0071e3]/20 transition-colors"
-                    />
-
-                    <div
-                      className="flex flex-wrap items-center gap-1.5 pt-1"
-                      role="group"
-                      aria-label="Speaking style presets"
-                    >
-                      {TONE_PRESETS.map((preset) => {
-                        const isSelected = style.trim() === preset.instruction;
-                        return (
-                          <button
-                            key={preset.label}
-                            type="button"
-                            onClick={() => setStyle(preset.instruction)}
-                            className={`px-3 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                              isSelected
-                                ? "bg-[#1d1d1f] text-white border-[#1d1d1f]"
-                                : "bg-white border-black/[0.10] text-[#6e6e73] hover:text-[#0071e3] hover:border-black/[0.20]"
-                            }`}
-                          >
-                            {preset.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Generation Progress */}
-                  {isGenerating && progressNote && (
-                    <div
-                      role="status"
-                      aria-live="polite"
-                      className="flex items-center gap-2.5 rounded-lg border border-[#0071e3]/30 bg-[#0071e3]/10 px-4 py-3 text-xs font-medium text-[#0071e3]"
-                    >
-                      <Loader2
-                        className="w-4 h-4 animate-spin text-[#0071e3] shrink-0"
-                        aria-hidden="true"
-                      />
-                      <span>{progressNote}</span>
-                    </div>
-                  )}
-
-                  {/* Error Alert */}
-                  {error && (
-                    <div
-                      role="alert"
-                      className="flex items-start justify-between gap-3 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200"
-                    >
-                      <div className="flex items-start gap-2.5">
-                        <AlertCircle
-                          className="w-4 h-4 text-red-400 mt-0.5 shrink-0"
-                          aria-hidden="true"
-                        />
-                        <span>{error}</span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setError(null)}
-                        aria-label="Dismiss error"
-                        className="text-red-300 hover:text-[#0071e3] p-0.5 shrink-0 cursor-pointer"
-                      >
-                        <X className="w-4 h-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Primary Action Row */}
-                  <div className="pt-2 flex flex-wrap items-center justify-between gap-4">
+                  {hasApiKey && (
                     <button
-                      type="submit"
-                      disabled={isGenerating || !trimmedText}
-                      className="inline-flex items-center justify-center gap-2.5 px-6 py-3 text-sm font-semibold text-white bg-[#1d1d1f] hover:bg-[#424245] disabled:bg-zinc-800 disabled:text-[#86868b] disabled:cursor-not-allowed rounded-full transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 min-h-[44px] cursor-pointer"
+                      type="button"
+                      onClick={() => setIsSettingsOpen(true)}
+                      className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-[#424245] bg-[#f5f5f7] border border-black/[0.10] hover:border-black/[0.18] hover:text-[#0071e3] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
-                      {isGenerating ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                          Generating Speech...
-                        </>
-                      ) : (
-                        <>
-                          <Volume2 className="w-4 h-4" aria-hidden="true" />
-                          Generate Speech
-                        </>
-                      )}
+                      <KeyRound className="w-3.5 h-3.5 text-[#0071e3]" aria-hidden="true" />
+                      Key: <span className="font-mono">{maskApiKey(userApiKey)}</span>
                     </button>
+                  )}
+                </div>
 
-                    <span className="text-xs text-[#86868b]">
-                      Press <kbd className="font-mono text-[#424245]">Ctrl</kbd> +{" "}
-                      <kbd className="font-mono text-[#424245]">Enter</kbd> to generate
-                    </span>
-                  </div>
-                </form>
-
-                {/* Right Column: Audio Player & Session Takes */}
-                <div className="lg:col-span-5 flex flex-col gap-6">
-                  <AudioPlayer
-                    take={activeTake}
-                    isGenerating={isGenerating}
-                    status={status}
-                    selectedModel={selectedModel}
-                    selectedStyleLabel={selectedStyleLabel}
-                    onDownload={handleDownloadWav}
-                    onRegenerate={handleRegenerate}
-                  />
-
-                  <section
-                    id="take-history"
-                    aria-label="Generated takes in this session"
-                    className="bg-[#f5f5f7] border border-black/[0.09] rounded-lg p-6 flex flex-col gap-4"
+                {!hasApiKey ? (
+                  <motion.div
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                    className="max-w-2xl mx-auto rounded-lg border border-black/[0.10] bg-[#f5f5f7] p-6 sm:p-8"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <h2 className="text-base font-semibold tracking-tight text-[#1d1d1f]">
-                        Recent Takes
-                      </h2>
-                      <span className="text-xs font-mono tabular-nums text-[#86868b]">
-                        {takes.length} {takes.length === 1 ? "take" : "takes"}
-                      </span>
-                    </div>
+                    <ApiKeyPanel
+                      variant="inline"
+                      hasKey={false}
+                      maskedPreview=""
+                      onSaveKey={handleSaveApiKey}
+                      onClearKey={handleClearApiKey}
+                    />
+                  </motion.div>
+                ) : (
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                    {/* Left Column: Model Selector, Script & Delivery Styles */}
+                    <form
+                      id="script-editor"
+                      onSubmit={handleGenerate}
+                      className="lg:col-span-7 bg-[#f5f5f7] border border-black/[0.09] rounded-lg p-6 flex flex-col gap-6"
+                    >
+                      {/* Model Selector */}
+                      <div id="model-selector" className="flex flex-col gap-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-semibold text-[#1d1d1f]">
+                            Gemini TTS Model
+                          </span>
+                          <span className="text-xs font-mono text-[#6e6e73]">
+                            Active: {selectedModel}
+                          </span>
+                        </div>
 
-                    {takes.length === 0 ? (
-                      <p className="text-xs text-[#86868b] py-4 border-t border-black/[0.07]">
-                        Generated clips from this session will appear here so you can compare models and delivery styles, regenerate, or re-download WAV files.
-                      </p>
-                    ) : (
-                      <ul className="divide-y divide-black/[0.07] border-t border-black/[0.07]">
-                        {takes.map((item) => {
-                          const isActive = activeTake?.id === item.id;
-                          return (
-                            <li
-                              key={item.id}
-                              className="py-3 flex items-start justify-between gap-3"
-                            >
+                        <div
+                          role="radiogroup"
+                          aria-label="Select Gemini TTS model"
+                          className="grid grid-cols-1 sm:grid-cols-3 gap-2.5"
+                        >
+                          {MODEL_OPTIONS.map((option) => {
+                            const isSelected = selectedModel === option.id;
+                            const quotaInfo = quotaErrorsByModel[option.id];
+                            return (
                               <button
+                                key={option.id}
                                 type="button"
-                                onClick={() => setActiveTakeId(item.id)}
-                                className="flex-1 min-w-0 text-left group cursor-pointer"
+                                role="radio"
+                                aria-checked={isSelected}
+                                disabled={isGenerating}
+                                onClick={() => handleSelectModel(option.id)}
+                                className={`text-left rounded-lg border px-3.5 py-3 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${isSelected
+                                    ? "border-[#0071e3]/80 bg-[#0071e3]/[0.08] text-[#1d1d1f]"
+                                    : "border-black/[0.09] bg-white text-[#424245] hover:border-black/[0.18] hover:text-[#0071e3]"
+                                  }`}
                               >
-                                <div className="flex items-center gap-2">
-                                  <Play
-                                    className={`w-3.5 h-3.5 shrink-0 ${
-                                      isActive
-                                        ? "text-[#0071e3]"
-                                        : "text-[#86868b] group-hover:text-[#0071e3]"
-                                    }`}
-                                    aria-hidden="true"
-                                  />
-                                  <span
-                                    className={`text-sm font-medium truncate ${
-                                      isActive
-                                        ? "text-[#1d1d1f]"
-                                        : "text-[#424245] group-hover:text-[#0071e3]"
-                                    }`}
-                                  >
-                                    {item.text}
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-xs font-semibold truncate text-[#1d1d1f]">
+                                    {option.title}
                                   </span>
+                                  {quotaInfo && (
+                                    <AlertTriangle
+                                      className="w-3.5 h-3.5 text-amber-400 shrink-0"
+                                      aria-label="Quota limit reached"
+                                    />
+                                  )}
                                 </div>
-                                <p className="text-xs text-[#86868b] mt-1 pl-5.5 truncate">
-                                  {item.model} <span aria-hidden="true">·</span>{" "}
-                                  {item.appliedStyle} <span aria-hidden="true">·</span>{" "}
-                                  <span className="font-mono tabular-nums">
-                                    {formatTime(item.durationSeconds ?? 0)}
-                                  </span>{" "}
-                                  <span aria-hidden="true">·</span> {item.createdAt}
+                                <p className="text-[11px] font-mono text-[#86868b] mt-0.5 truncate">
+                                  {option.id}
+                                </p>
+                                <p
+                                  className={`text-[11px] mt-1.5 truncate ${quotaInfo ? "text-amber-300 font-medium" : "text-[#6e6e73]"
+                                    }`}
+                                >
+                                  {quotaInfo
+                                    ? quotaInfo.isDailyQuota
+                                      ? "Daily quota exhausted"
+                                      : "Rate limit reached"
+                                    : option.subtitle}
                                 </p>
                               </button>
+                            );
+                          })}
+                        </div>
 
-                              <div className="flex items-center gap-1 shrink-0">
-                                <button
-                                  type="button"
-                                  onClick={() => handleDownloadWav(item)}
-                                  aria-label="Download WAV"
-                                  title="Download WAV"
-                                  className="w-8 h-8 rounded-md text-[#6e6e73] hover:text-[#0071e3] hover:bg-black/[0.04] flex items-center justify-center transition-colors cursor-pointer"
+                        {activeModelQuotaError && !error && (
+                          <div
+                            role="status"
+                            className="flex items-start gap-2.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200"
+                          >
+                            <AlertTriangle
+                              className="w-4 h-4 text-amber-400 mt-0.5 shrink-0"
+                              aria-hidden="true"
+                            />
+                            <span>
+                              {activeModelQuotaError.message} (Recorded at{" "}
+                              {activeModelQuotaError.occurredAt})
+                            </span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Script Textarea Header */}
+                      <div className="pt-5 border-t border-black/[0.07] flex flex-wrap items-center justify-between gap-3">
+                        <label
+                          htmlFor="tts-text-input"
+                          className="text-sm font-semibold text-[#1d1d1f]"
+                        >
+                          Script to Read Aloud
+                        </label>
+
+                        <div className="flex items-center gap-3 text-xs">
+                          <span className="text-[#86868b] hidden sm:inline">Samples:</span>
+                          {SAMPLE_SCRIPTS.map((sample) => (
+                            <button
+                              key={sample.label}
+                              type="button"
+                              onClick={() => handleLoadSample(sample)}
+                              className="text-[#6e6e73] hover:text-[#0071e3] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                            >
+                              {sample.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Script Textarea */}
+                      <div className="flex flex-col gap-2">
+                        <textarea
+                          ref={textareaRef}
+                          id="tts-text-input"
+                          value={text}
+                          onChange={(e) => {
+                            setText(e.target.value);
+                            if (error) setError(null);
+                            if (status === "error") setStatus("idle");
+                          }}
+                          onKeyDown={handleTextareaKeyDown}
+                          rows={7}
+                          maxLength={MAX_TEXT_LENGTH}
+                          placeholder="Type or paste the text you want Leda to read aloud. Use punctuation and paragraph breaks for natural breathing..."
+                          className="w-full rounded-lg border border-black/[0.10] bg-white px-4 py-3.5 text-[15px] leading-relaxed text-[#1d1d1f] placeholder:text-[#86868b] focus:border-[#0071e3] focus:outline-none focus:ring-2 focus:ring-[#0071e3]/20 transition-colors resize-y min-h-[185px]"
+                        />
+
+                        <div className="flex items-center justify-between text-xs text-[#86868b]">
+                          <span className="font-mono tabular-nums">
+                            {wordCount} {wordCount === 1 ? "word" : "words"}{" "}
+                            <span aria-hidden="true">·</span> {text.length.toLocaleString()} /{" "}
+                            {MAX_TEXT_LENGTH.toLocaleString()} chars
+                          </span>
+                          {text.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={handleClearScript}
+                              className="text-[#6e6e73] hover:text-[#0071e3] transition-colors cursor-pointer"
+                            >
+                              Clear text
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Delivery Style */}
+                      <div
+                        id="tone-presets"
+                        className="pt-5 border-t border-black/[0.07] flex flex-col gap-3"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <label
+                            htmlFor="tts-style-input"
+                            className="text-sm font-semibold text-[#1d1d1f]"
+                          >
+                            Speaking Style{" "}
+                            <span className="font-normal text-[#86868b]">(Optional)</span>
+                          </label>
+                          {style.trim().length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setStyle("")}
+                              className="text-xs text-[#6e6e73] hover:text-[#0071e3] transition-colors cursor-pointer"
+                            >
+                              Use natural default
+                            </button>
+                          )}
+                        </div>
+
+                        <input
+                          id="tts-style-input"
+                          type="text"
+                          value={style}
+                          onChange={(e) => setStyle(e.target.value)}
+                          maxLength={MAX_STYLE_LENGTH}
+                          placeholder="Leave blank for natural conversation, or enter custom speaking instructions..."
+                          className="w-full rounded-lg border border-black/[0.10] bg-white px-4 py-2.5 text-sm text-[#1d1d1f] placeholder:text-[#86868b] focus:border-[#0071e3] focus:outline-none focus:ring-2 focus:ring-[#0071e3]/20 transition-colors"
+                        />
+
+                        <div
+                          className="flex flex-wrap items-center gap-1.5 pt-1"
+                          role="group"
+                          aria-label="Speaking style presets"
+                        >
+                          {TONE_PRESETS.map((preset) => {
+                            const isSelected = style.trim() === preset.instruction;
+                            return (
+                              <button
+                                key={preset.label}
+                                type="button"
+                                onClick={() => setStyle(preset.instruction)}
+                                className={`px-3 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${isSelected
+                                    ? "bg-[#1d1d1f] text-white border-[#1d1d1f]"
+                                    : "bg-white border-black/[0.10] text-[#6e6e73] hover:text-[#0071e3] hover:border-black/[0.20]"
+                                  }`}
+                              >
+                                {preset.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Generation Progress */}
+                      {isGenerating && progressNote && (
+                        <div
+                          role="status"
+                          aria-live="polite"
+                          className="flex items-center gap-2.5 rounded-lg border border-[#0071e3]/30 bg-[#0071e3]/10 px-4 py-3 text-xs font-medium text-[#0071e3]"
+                        >
+                          <Loader2
+                            className="w-4 h-4 animate-spin text-[#0071e3] shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span>{progressNote}</span>
+                        </div>
+                      )}
+
+                      {/* Error Alert */}
+                      {error && (
+                        <div
+                          role="alert"
+                          className="flex items-start justify-between gap-3 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200"
+                        >
+                          <div className="flex items-start gap-2.5">
+                            <AlertCircle
+                              className="w-4 h-4 text-red-400 mt-0.5 shrink-0"
+                              aria-hidden="true"
+                            />
+                            <span>{error}</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setError(null)}
+                            aria-label="Dismiss error"
+                            className="text-red-300 hover:text-[#0071e3] p-0.5 shrink-0 cursor-pointer"
+                          >
+                            <X className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                        </div>
+                      )}
+
+                      {/* Primary Action Row */}
+                      <div className="pt-2 flex flex-wrap items-center justify-between gap-4">
+                        <button
+                          type="submit"
+                          disabled={isGenerating || !trimmedText}
+                          className="inline-flex items-center justify-center gap-2.5 px-6 py-3 text-sm font-semibold text-white bg-[#1d1d1f] hover:bg-[#424245] disabled:bg-zinc-800 disabled:text-[#86868b] disabled:cursor-not-allowed rounded-full transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 min-h-[44px] cursor-pointer"
+                        >
+                          {isGenerating ? (
+                            <>
+                              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                              Generating Speech...
+                            </>
+                          ) : (
+                            <>
+                              <Volume2 className="w-4 h-4" aria-hidden="true" />
+                              Generate Speech
+                            </>
+                          )}
+                        </button>
+
+                        <span className="text-xs text-[#86868b]">
+                          Press <kbd className="font-mono text-[#424245]">Ctrl</kbd> +{" "}
+                          <kbd className="font-mono text-[#424245]">Enter</kbd> to generate
+                        </span>
+                      </div>
+                    </form>
+
+                    {/* Right Column: Audio Player & Session Takes */}
+                    <div className="lg:col-span-5 flex flex-col gap-6">
+                      <AudioPlayer
+                        take={activeTake}
+                        isGenerating={isGenerating}
+                        status={status}
+                        selectedModel={selectedModel}
+                        selectedStyleLabel={selectedStyleLabel}
+                        onDownload={handleDownloadWav}
+                        onRegenerate={handleRegenerate}
+                      />
+
+                      <section
+                        id="take-history"
+                        aria-label="Generated takes in this session"
+                        className="bg-[#f5f5f7] border border-black/[0.09] rounded-lg p-6 flex flex-col gap-4"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <h2 className="text-base font-semibold tracking-tight text-[#1d1d1f]">
+                            Recent Takes
+                          </h2>
+                          <span className="text-xs font-mono tabular-nums text-[#86868b]">
+                            {takes.length} {takes.length === 1 ? "take" : "takes"}
+                          </span>
+                        </div>
+
+                        {takes.length === 0 ? (
+                          <p className="text-xs text-[#86868b] py-4 border-t border-black/[0.07]">
+                            Generated clips from this session will appear here so you can compare models and delivery styles, regenerate, or re-download WAV files.
+                          </p>
+                        ) : (
+                          <ul className="divide-y divide-black/[0.07] border-t border-black/[0.07]">
+                            {takes.map((item) => {
+                              const isActive = activeTake?.id === item.id;
+                              return (
+                                <li
+                                  key={item.id}
+                                  className="py-3 flex items-start justify-between gap-3"
                                 >
-                                  <Download className="w-4 h-4" aria-hidden="true" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteTake(item.id)}
-                                  aria-label="Remove take"
-                                  title="Remove take"
-                                  className="w-8 h-8 rounded-md text-[#86868b] hover:text-red-400 hover:bg-red-500/10 flex items-center justify-center transition-colors cursor-pointer"
-                                >
-                                  <Trash2 className="w-4 h-4" aria-hidden="true" />
-                                </button>
-                              </div>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    )}
-                  </section>
+                                  <button
+                                    type="button"
+                                    onClick={() => setActiveTakeId(item.id)}
+                                    className="flex-1 min-w-0 text-left group cursor-pointer"
+                                  >
+                                    <div className="flex items-center gap-2">
+                                      <Play
+                                        className={`w-3.5 h-3.5 shrink-0 ${isActive
+                                            ? "text-[#0071e3]"
+                                            : "text-[#86868b] group-hover:text-[#0071e3]"
+                                          }`}
+                                        aria-hidden="true"
+                                      />
+                                      <span
+                                        className={`text-sm font-medium truncate ${isActive
+                                            ? "text-[#1d1d1f]"
+                                            : "text-[#424245] group-hover:text-[#0071e3]"
+                                          }`}
+                                      >
+                                        {item.text}
+                                      </span>
+                                    </div>
+                                    <p className="text-xs text-[#86868b] mt-1 pl-5.5 truncate">
+                                      {item.model} <span aria-hidden="true">·</span>{" "}
+                                      {item.appliedStyle} <span aria-hidden="true">·</span>{" "}
+                                      <span className="font-mono tabular-nums">
+                                        {formatTime(item.durationSeconds ?? 0)}
+                                      </span>{" "}
+                                      <span aria-hidden="true">·</span> {item.createdAt}
+                                    </p>
+                                  </button>
+
+                                  <div className="flex items-center gap-1 shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDownloadWav(item)}
+                                      aria-label="Download WAV"
+                                      title="Download WAV"
+                                      className="w-8 h-8 rounded-md text-[#6e6e73] hover:text-[#0071e3] hover:bg-black/[0.04] flex items-center justify-center transition-colors cursor-pointer"
+                                    >
+                                      <Download className="w-4 h-4" aria-hidden="true" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteTake(item.id)}
+                                      aria-label="Remove take"
+                                      title="Remove take"
+                                      className="w-8 h-8 rounded-md text-[#86868b] hover:text-red-400 hover:bg-red-500/10 flex items-center justify-center transition-colors cursor-pointer"
+                                    >
+                                      <Trash2 className="w-4 h-4" aria-hidden="true" />
+                                    </button>
+                                  </div>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        )}
+                      </section>
+                    </div>
+                  </div>
+                )}
+              </section>
+
+              <ExperienceSections />
+
+              {/* BYOK Architecture & Security Trust Section */}
+              <section
+                id="security"
+                aria-label="BYOK security and usage responsibility"
+                className="border-t border-black/[0.08] bg-[#f5f5f7]"
+              >
+                <div className="max-w-[1200px] mx-auto px-6 py-14 grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+                  <div className="md:col-span-5 flex flex-col gap-2">
+                    <div className="flex items-center gap-2 text-[#424245]">
+                      <Shield className="w-4 h-4 text-[#0071e3]" aria-hidden="true" />
+                      <h2 className="text-lg font-semibold tracking-tight text-[#1d1d1f]">
+                        BYOK Security &amp; Trust Boundary
+                      </h2>
+                    </div>
+                    <p className="text-sm text-[#6e6e73] leading-relaxed">
+                      Every user supplies their own Gemini API key from Google AI Studio and is responsible for their own API usage, quota, and billing.
+                    </p>
+                  </div>
+
+                  <div className="md:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs text-[#6e6e73] leading-relaxed">
+                    <div>
+                      <h3 className="text-sm font-medium text-[#1d1d1f] mb-1.5">
+                        Browser &amp; Network Handling
+                      </h3>
+                      <p>
+                        Keys are held strictly in React in-memory state for the active tab only—never saved to{" "}
+                        <code className="font-mono text-[#424245]">localStorage</code>,{" "}
+                        <code className="font-mono text-[#424245]">sessionStorage</code>, cookies, or URLs—and sent only via HTTPS request headers.
+                      </p>
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-medium text-[#1d1d1f] mb-1.5">
+                        Server Request Execution
+                      </h3>
+                      <p>
+                        The backend forwards your key in request-scoped memory to Google&apos;s Gemini API and discards it immediately after synthesis. Because requests proxy through the backend, the server operator technically processes the key in transit.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            </main>
+
+            {/* Developer details: replace these sample values before publishing. */}
+            <footer className="border-t border-black/[0.08] bg-white">
+              <div className="mx-auto max-w-[1200px] px-6 py-8">
+                <div className="flex flex-col gap-7 border-b border-black/[0.08] pb-7 sm:flex-row sm:items-end sm:justify-between">
+                  <div>
+                    <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#86868b]">Designed & developed by</p>
+                    {/* EDIT: developer name and role */}
+                    <h2 className="text-base font-semibold text-[#1d1d1f]">Sravankumar</h2>
+                    <p className="mt-1 text-xs text-[#86868b]">Independent Developer · Creator of Leda Voice Studio</p>
+                  </div>
+                  <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs">
+                    {/* EDIT: replace email, GitHub and portfolio with your real details */}
+                    <a href="mailto:sravanedubilli@gmail.com" className="text-[#424245] hover:text-[#0071e3]">sravanedubilli@gmail.com</a>
+                    <a href="https://github.com/sravan747" target="_blank" rel="noreferrer" className="text-[#424245] hover:text-[#0071e3]">GitHub</a>
+                    <a href="https://sravannkumar.vercel.app/" target="_blank" rel="noreferrer" className="text-[#424245] hover:text-[#0071e3]">Portfolio</a>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-4 pt-5 text-xs text-[#86868b]">
+                  <span>Leda Voice Studio · Voice locked to Leda</span>
+                  <div className="flex flex-wrap gap-4">
+                    <a href="#legal" className="hover:text-[#0071e3]">Terms</a>
+                    <a href="#legal" className="hover:text-[#0071e3]">Privacy</a>
+                    <a href="#legal" className="hover:text-[#0071e3]">Cookies</a>
+                    <span>BYOK · 24 kHz Mono WAV</span>
+                  </div>
                 </div>
               </div>
-            )}
-          </section>
+            </footer>
 
-          <ExperienceSections />
-
-          {/* BYOK Architecture & Security Trust Section */}
-          <section
-            id="security"
-            aria-label="BYOK security and usage responsibility"
-            className="border-t border-black/[0.08] bg-[#f5f5f7]"
-          >
-            <div className="max-w-[1200px] mx-auto px-6 py-14 grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
-              <div className="md:col-span-5 flex flex-col gap-2">
-                <div className="flex items-center gap-2 text-[#424245]">
-                  <Shield className="w-4 h-4 text-[#0071e3]" aria-hidden="true" />
-                  <h2 className="text-lg font-semibold tracking-tight text-[#1d1d1f]">
-                    BYOK Security &amp; Trust Boundary
-                  </h2>
-                </div>
-                <p className="text-sm text-[#6e6e73] leading-relaxed">
-                  Every user supplies their own Gemini API key from Google AI Studio and is responsible for their own API usage, quota, and billing.
-                </p>
-              </div>
-
-              <div className="md:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs text-[#6e6e73] leading-relaxed">
-                <div>
-                  <h3 className="text-sm font-medium text-[#1d1d1f] mb-1.5">
-                    Browser &amp; Network Handling
-                  </h3>
-                  <p>
-                    Keys are held strictly in React in-memory state for the active tab only—never saved to{" "}
-                    <code className="font-mono text-[#424245]">localStorage</code>,{" "}
-                    <code className="font-mono text-[#424245]">sessionStorage</code>, cookies, or URLs—and sent only via HTTPS request headers.
-                  </p>
-                </div>
-                <div>
-                  <h3 className="text-sm font-medium text-[#1d1d1f] mb-1.5">
-                    Server Request Execution
-                  </h3>
-                  <p>
-                    The backend forwards your key in request-scoped memory to Google&apos;s Gemini API and discards it immediately after synthesis. Because requests proxy through the backend, the server operator technically processes the key in transit.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </section>
-        </main>
-
-        {/* Developer details: replace these sample values before publishing. */}
-        <footer className="border-t border-black/[0.08] bg-white">
-          <div className="mx-auto max-w-[1200px] px-6 py-8">
-            <div className="flex flex-col gap-7 border-b border-black/[0.08] pb-7 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#86868b]">Designed & developed by</p>
-                {/* EDIT: developer name and role */}
-                <h2 className="text-base font-semibold text-[#1d1d1f]">Sravankumar</h2>
-                <p className="mt-1 text-xs text-[#86868b]">Independent Developer · Creator of Leda Voice Studio</p>
-              </div>
-              <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs">
-                {/* EDIT: replace email, GitHub and portfolio with your real details */}
-                <a href="mailto:sravanedubilli@gmail.com" className="text-[#424245] hover:text-[#0071e3]">sravanedubilli@gmail.com</a>
-                <a href="https://github.com/sravan747" target="_blank" rel="noreferrer" className="text-[#424245] hover:text-[#0071e3]">GitHub</a>
-                <a href="https://sravannkumar.vercel.app/" target="_blank" rel="noreferrer" className="text-[#424245] hover:text-[#0071e3]">Portfolio</a>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-4 pt-5 text-xs text-[#86868b]">
-              <span>Leda Voice Studio · Voice locked to Leda</span>
-              <div className="flex flex-wrap gap-4">
-                <a href="#legal" className="hover:text-[#0071e3]">Terms</a>
-                <a href="#legal" className="hover:text-[#0071e3]">Privacy</a>
-                <a href="#legal" className="hover:text-[#0071e3]">Cookies</a>
-                <span>BYOK · 24 kHz Mono WAV</span>
-              </div>
-            </div>
+            <ApiKeyModal
+              isOpen={isSettingsOpen}
+              hasKey={hasApiKey}
+              maskedPreview={maskApiKey(userApiKey)}
+              onSaveKey={handleSaveApiKey}
+              onClearKey={handleClearApiKey}
+              onClose={() => setIsSettingsOpen(false)}
+            />
           </div>
-        </footer>
-
-        <ApiKeyModal
-          isOpen={isSettingsOpen}
-          hasKey={hasApiKey}
-          maskedPreview={maskApiKey(userApiKey)}
-          onSaveKey={handleSaveApiKey}
-          onClearKey={handleClearApiKey}
-          onClose={() => setIsSettingsOpen(false)}
-        />
-      </div>
-      </MotionConfig>
+        </MotionConfig>
       </AccessGate>
     </>
   );
