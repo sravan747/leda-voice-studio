@@ -2,7 +2,7 @@ import {
   handleTtsRequest,
   type ApiRequestLike,
   type ApiResponseLike,
-} from "../lib/tts-engine";
+} from "../lib/tts-engine.js";
 
 export default async function handler(
   req: ApiRequestLike,
