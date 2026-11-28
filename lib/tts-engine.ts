@@ -106,6 +106,86 @@ function getHeaderString(
   return typeof raw === "string" ? raw.trim() : "";
 }
 
+/**
+ * Verify a Cloudflare Turnstile token.
+ *
+ * The secret key remains server-side.
+ * Tokens are single-use and expire, so the frontend must
+ * obtain a fresh token for every protected API request.
+ */
+async function verifyTurnstileToken(
+  req: ApiRequestLike,
+  res: ApiResponseLike,
+): Promise<boolean> {
+  const secret = process.env.TURNSTILE_SECRET_KEY;
+
+  const token = getHeaderString(
+    req.headers,
+    "x-turnstile-token",
+  );
+
+  if (!secret) {
+    res.status(503).json({
+      error: "CAPTCHA verification is not configured.",
+      code: "CAPTCHA_NOT_CONFIGURED",
+    });
+
+    return false;
+  }
+
+  if (!token || token.length > 2048) {
+    res.status(403).json({
+      error: "Please complete the CAPTCHA verification.",
+      code: "CAPTCHA_REQUIRED",
+    });
+
+    return false;
+  }
+
+  try {
+    const verificationResponse = await fetch(
+      "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: new URLSearchParams({
+          secret,
+          response: token,
+        }),
+        signal: AbortSignal.timeout(8000),
+      },
+    );
+
+    if (!verificationResponse.ok) {
+      throw new Error("Turnstile verification service unavailable.");
+    }
+
+    const result = await verificationResponse.json() as {
+      success?: boolean;
+    };
+
+    if (!result.success) {
+      res.status(403).json({
+        error: "CAPTCHA verification failed. Please try again.",
+        code: "CAPTCHA_FAILED",
+      });
+
+      return false;
+    }
+
+    return true;
+  } catch {
+    res.status(503).json({
+      error: "Unable to verify CAPTCHA right now. Please try again.",
+      code: "CAPTCHA_VERIFICATION_UNAVAILABLE",
+    });
+
+    return false;
+  }
+}
+
 function isSecureTransportOrLocal(req: ApiRequestLike): boolean {
   const host = getHeaderString(req.headers, "host").toLowerCase();
 
@@ -1055,6 +1135,13 @@ export async function handleValidateKeyRequest(
     return;
   }
 
+  // CAPTCHA verification before Gemini API key validation.
+  const captchaValid = await verifyTurnstileToken(req, res);
+
+  if (!captchaValid) {
+    return;
+  }
+
   const keyCheck = extractAndValidateUserApiKey(req);
 
   if (keyCheck.ok === false) {
@@ -1118,6 +1205,13 @@ export async function handleTtsRequest(
       60 * 1000,
     )
   ) {
+    return;
+  }
+
+  // CAPTCHA verification before any Gemini request.
+  const captchaValid = await verifyTurnstileToken(req, res);
+
+  if (!captchaValid) {
     return;
   }
 

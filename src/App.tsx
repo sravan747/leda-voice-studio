@@ -1,6 +1,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { MotionConfig, motion } from "motion/react";
+import { Turnstile } from "@marsidev/react-turnstile";
 import {
   AlertCircle,
   AlertTriangle,
@@ -177,6 +178,13 @@ export default function App() {
   // BYOK key remains in React memory only.
   const [userApiKey, setUserApiKey] = useState<string>("");
 
+  // Cloudflare Turnstile configuration.
+  const TURNSTILE_SITE_KEY =
+    import.meta.env.VITE_TURNSTILE_SITE_KEY || "";
+
+  const [ttsCaptchaToken, setTtsCaptchaToken] = useState("");
+  const [ttsCaptchaWidgetKey, setTtsCaptchaWidgetKey] = useState(0);
+
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -200,7 +208,7 @@ export default function App() {
     useState<SupportedVoice>("Leda");
 
   const [text, setText] = useState(
-    "Hey there! Welcome to Leda Voice Studio. Notice how natural speech flows when the pacing rises and falls like a real conversation, rather than reading every word at the exact same speed."
+    "Hey Welcome to Leda Voice Studio. Notice how natural speech flows when the pacing rises and falls like a real conversation, rather than reading every word at the exact same speed."
   );
 
   const [style, setStyle] = useState("");
@@ -309,6 +317,24 @@ export default function App() {
       return;
     }
 
+    // Require the public Turnstile site key.
+    if (!TURNSTILE_SITE_KEY) {
+      setError(
+        "CAPTCHA is not configured. Please contact the site administrator."
+      );
+      setStatus("error");
+      return;
+    }
+
+    // A fresh CAPTCHA token is required for every request.
+    if (!ttsCaptchaToken) {
+      setError(
+        "Please complete the CAPTCHA verification before generating speech."
+      );
+      setStatus("error");
+      return;
+    }
+
     const cleanText = targetText.trim();
     const cleanStyle = targetStyle.trim();
 
@@ -334,6 +360,7 @@ export default function App() {
         headers: {
           "Content-Type": "application/json",
           "x-gemini-api-key": userApiKey,
+          "x-turnstile-token": ttsCaptchaToken,
         },
         body: JSON.stringify({
           model: targetModel,
@@ -439,6 +466,10 @@ export default function App() {
 
       setStatus("error");
       setProgressNote(null);
+    } finally {
+      // Turnstile tokens are single-use. Require a fresh token next time.
+      setTtsCaptchaToken("");
+      setTtsCaptchaWidgetKey((previous) => previous + 1);
     }
   };
 
@@ -1043,11 +1074,52 @@ export default function App() {
                         </div>
                       )}
 
+                      {/* Cloudflare Turnstile CAPTCHA */}
+                      <div className="pt-5 border-t border-black/[0.07] flex flex-col gap-3">
+                        <div>
+                          <h3 className="text-sm font-semibold text-[#1d1d1f]">
+                            Security Verification
+                          </h3>
+                          <p className="text-xs text-[#6e6e73] mt-1">
+                            Complete this verification before generating speech.
+                          </p>
+                        </div>
+
+                        {TURNSTILE_SITE_KEY ? (
+                          <Turnstile
+                            key={ttsCaptchaWidgetKey}
+                            siteKey={TURNSTILE_SITE_KEY}
+                            onSuccess={(token) => {
+                              setTtsCaptchaToken(token);
+                              setError(null);
+                            }}
+                            onExpire={() => {
+                              setTtsCaptchaToken("");
+                            }}
+                            onError={() => {
+                              setTtsCaptchaToken("");
+                              setError(
+                                "CAPTCHA verification failed. Please try again."
+                              );
+                            }}
+                          />
+                        ) : (
+                          <p className="text-sm text-red-500">
+                            CAPTCHA site key is missing. Please check your environment configuration.
+                          </p>
+                        )}
+                      </div>
+
                       {/* Primary Action */}
                       <div className="pt-2 flex flex-wrap items-center justify-between gap-4">
                         <button
                           type="submit"
-                          disabled={isGenerating || !trimmedText}
+                          disabled={
+                            isGenerating ||
+                            !trimmedText ||
+                            !ttsCaptchaToken ||
+                            !TURNSTILE_SITE_KEY
+                          }
                           className="inline-flex items-center justify-center gap-2.5 px-6 py-3 text-sm font-semibold text-white bg-[#1d1d1f] hover:bg-[#424245] disabled:bg-zinc-800 disabled:text-[#86868b] disabled:cursor-not-allowed rounded-full transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 min-h-[44px] cursor-pointer"
                         >
                           {isGenerating ? (
