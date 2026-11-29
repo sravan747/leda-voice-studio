@@ -162,11 +162,17 @@ async function verifyTurnstileToken(
       throw new Error("Turnstile verification service unavailable.");
     }
 
+    // const result = await verificationResponse.json() as {
+    //   success?: boolean;
+    // };
     const result = await verificationResponse.json() as {
-      success?: boolean;
-    };
+  success?: boolean;
+  "error-codes"?: string[];
+};
+
 
     if (!result.success) {
+      console.error("Turnstile verification failed:", result["error-codes"]);
       res.status(403).json({
         error: "CAPTCHA verification failed. Please try again.",
         code: "CAPTCHA_FAILED",
