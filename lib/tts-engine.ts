@@ -166,13 +166,17 @@ async function verifyTurnstileToken(
     //   success?: boolean;
     // };
     const result = await verificationResponse.json() as {
-  success?: boolean;
-  "error-codes"?: string[];
-};
-
+      success?: boolean;
+      "error-codes"?: string[];
+      hostname?: string;
+    };
 
     if (!result.success) {
-      console.error("Turnstile verification failed:", result["error-codes"]);
+      console.error("Turnstile verification failed:", {
+        errorCodes: result["error-codes"],
+        hostname: result.hostname,
+      });
+
       res.status(403).json({
         error: "CAPTCHA verification failed. Please try again.",
         code: "CAPTCHA_FAILED",
@@ -306,11 +310,11 @@ function extractAndValidateUserApiKey(
 ):
   | { ok: true; apiKey: string }
   | {
-      ok: false;
-      status: number;
-      code: string;
-      error: string;
-    } {
+    ok: false;
+    status: number;
+    code: string;
+    error: string;
+  } {
   if (!isSecureTransportOrLocal(req)) {
     return {
       ok: false,
@@ -836,8 +840,8 @@ function formatGeminiError(
 
   const statusFromErr =
     typeof err === "object" &&
-    err !== null &&
-    "status" in err
+      err !== null &&
+      "status" in err
       ? Number((err as { status?: unknown }).status)
       : NaN;
 
@@ -947,14 +951,14 @@ async function synthesizeChunkWithModel(
       parts: [
         supportsSpeechMetadata
           ? {
-              text,
-              speechMetadata: {
-                style: instruction,
-              },
-            }
-          : {
-              text: `Say with this delivery (${instruction}):\n${text}`,
+            text,
+            speechMetadata: {
+              style: instruction,
             },
+          }
+          : {
+            text: `Say with this delivery (${instruction}):\n${text}`,
+          },
       ],
     },
   ];
