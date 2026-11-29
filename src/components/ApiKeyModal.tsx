@@ -16,6 +16,38 @@ import {
 } from "lucide-react";
 import type { ValidateKeyResponse } from "../types";
 
+type AppTheme = "dark" | "light";
+
+function useAppTheme(): AppTheme {
+  const [theme, setTheme] = useState<AppTheme>(() =>
+    typeof document !== "undefined" &&
+    document.documentElement.dataset.theme === "light"
+      ? "light"
+      : "dark"
+  );
+
+  useEffect(() => {
+    const root = document.documentElement;
+
+    const updateTheme = () => {
+      setTheme(root.dataset.theme === "light" ? "light" : "dark");
+    };
+
+    updateTheme();
+
+    const observer = new MutationObserver(updateTheme);
+
+    observer.observe(root, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+
+    return () => observer.disconnect();
+  }, []);
+
+  return theme;
+}
+
 interface ApiKeyPanelProps {
   hasKey: boolean;
   maskedPreview: string;
@@ -36,6 +68,9 @@ export function ApiKeyPanel({
   variant = "inline",
   onClose,
 }: ApiKeyPanelProps) {
+  const theme = useAppTheme();
+  const isDark = theme === "dark";
+
   const [draftKey, setDraftKey] = useState("");
   const [showKey, setShowKey] = useState(false);
   const [isValidating, setIsValidating] = useState(false);
@@ -44,6 +79,20 @@ export function ApiKeyPanel({
 
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaWidgetKey, setCaptchaWidgetKey] = useState(0);
+
+  const colors = {
+    heading: isDark ? "text-white" : "text-[#1d1d1f]",
+    body: isDark ? "text-zinc-400" : "text-[#6e6e73]",
+    label: isDark ? "text-zinc-300" : "text-[#424245]",
+    muted: isDark ? "text-zinc-500" : "text-[#86868b]",
+    border: isDark ? "border-white/[0.10]" : "border-black/[0.09]",
+    surface: isDark ? "bg-[#18181b]" : "bg-white",
+    input: isDark
+      ? "bg-[#09090b] text-white border-white/[0.14] placeholder:text-zinc-500"
+      : "bg-white text-[#1d1d1f] border-black/[0.12] placeholder:text-[#86868b]",
+    hover: isDark ? "hover:bg-white/[0.06]" : "hover:bg-black/[0.04]",
+    divider: isDark ? "border-white/[0.10]" : "border-black/[0.08]",
+  };
 
   useEffect(() => {
     setValidationError(null);
@@ -57,28 +106,28 @@ export function ApiKeyPanel({
 
     if (!cleaned) {
       setValidationError(
-        "Please paste your Gemini API key from Google AI Studio.",
+        "Please paste your Gemini API key from Google AI Studio."
       );
       return;
     }
 
     if (cleaned.length < 20 || /\s/.test(cleaned)) {
       setValidationError(
-        "That key format looks invalid. Gemini API keys contain no spaces and are at least 20 characters.",
+        "That key format looks invalid. Gemini API keys contain no spaces and are at least 20 characters."
       );
       return;
     }
 
     if (!TURNSTILE_SITE_KEY) {
       setValidationError(
-        "CAPTCHA is not configured. Please contact the site administrator.",
+        "CAPTCHA is not configured. Please contact the site administrator."
       );
       return;
     }
 
     if (!captchaToken) {
       setValidationError(
-        "Please complete the CAPTCHA verification before continuing.",
+        "Please complete the CAPTCHA verification before continuing."
       );
       return;
     }
@@ -98,12 +147,14 @@ export function ApiKeyPanel({
         body: "{}",
       });
 
-      const data = (await response.json().catch(() => null)) as ValidateKeyResponse | null;
+      const data = (await response.json().catch(() => null)) as
+        | ValidateKeyResponse
+        | null;
 
       if (!response.ok || !data?.valid) {
         setValidationError(
           data?.error ||
-            "Could not verify this Gemini API key. Check that it is active in Google AI Studio.",
+            "Could not verify this Gemini API key. Check that it is active in Google AI Studio."
         );
         return;
       }
@@ -120,7 +171,7 @@ export function ApiKeyPanel({
       }
     } catch {
       setValidationError(
-        "Unable to reach the key verification endpoint. Check your connection and try again.",
+        "Unable to reach the key verification endpoint. Check your connection and try again."
       );
     } finally {
       setIsValidating(false);
@@ -139,6 +190,7 @@ export function ApiKeyPanel({
 
   return (
     <div className="flex flex-col gap-6">
+      {/* Header */}
       <div className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center gap-2.5">
@@ -146,14 +198,17 @@ export function ApiKeyPanel({
               className="w-4 h-4 text-[#0071e3] shrink-0"
               aria-hidden="true"
             />
-            <h2 className="text-lg font-semibold tracking-tight text-[#1d1d1f]">
+
+            <h2
+              className={`text-lg font-semibold tracking-tight ${colors.heading}`}
+            >
               {hasKey
                 ? "Gemini API Key Settings"
                 : "Connect Your Gemini API Key"}
             </h2>
           </div>
 
-          <p className="text-sm text-[#6e6e73] leading-relaxed max-w-xl">
+          <p className={`text-sm leading-relaxed max-w-xl ${colors.body}`}>
             Leda Voice Studio uses a strict Bring Your Own Key (BYOK)
             architecture. Every speech request uses only your own Gemini API
             key and quota.
@@ -165,25 +220,30 @@ export function ApiKeyPanel({
             type="button"
             onClick={onClose}
             aria-label="Close API key settings"
-            className="w-9 h-9 rounded-lg border border-black/[0.09] text-[#6e6e73] hover:text-[#0071e3] hover:bg-white/[0.045] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+            className={`w-9 h-9 rounded-lg border ${colors.border} ${colors.body} hover:text-[#0071e3] ${colors.hover} flex items-center justify-center transition-colors shrink-0 cursor-pointer`}
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
         )}
       </div>
 
+      {/* Active key */}
       {hasKey && (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-black/[0.09] bg-white px-4 py-3.5">
+        <div
+          className={`flex flex-wrap items-center justify-between gap-4 rounded-lg border ${colors.border} ${colors.surface} px-4 py-3.5`}
+        >
           <div className="flex items-center gap-3 min-w-0">
             <CheckCircle2
               className="w-4 h-4 text-emerald-400 shrink-0"
               aria-hidden="true"
             />
+
             <div className="min-w-0">
-              <p className="text-xs font-medium text-[#1d1d1f]">
+              <p className={`text-xs font-medium ${colors.heading}`}>
                 Active session key verified
               </p>
-              <p className="text-xs font-mono text-[#6e6e73] mt-0.5 truncate">
+
+              <p className={`text-xs font-mono ${colors.body} mt-0.5 truncate`}>
                 {maskedPreview}
               </p>
             </div>
@@ -192,7 +252,7 @@ export function ApiKeyPanel({
           <button
             type="button"
             onClick={handleClear}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-300 border border-red-500/25 bg-red-500/10 hover:bg-red-500/20 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-400 border border-red-500/25 bg-red-500/10 hover:bg-red-500/20 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
             Clear Key
@@ -200,6 +260,7 @@ export function ApiKeyPanel({
         </div>
       )}
 
+      {/* API key form */}
       <form
         onSubmit={handleValidateAndSave}
         className="flex flex-col gap-4"
@@ -209,7 +270,7 @@ export function ApiKeyPanel({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label
               htmlFor={`byok-key-input-${variant}`}
-              className="text-xs font-medium text-[#424245]"
+              className={`text-xs font-medium ${colors.label}`}
             >
               {hasKey ? "Replace Gemini API Key" : "Gemini API Key"}
             </label>
@@ -231,22 +292,22 @@ export function ApiKeyPanel({
               name="gemini-byok-key"
               type={showKey ? "text" : "password"}
               value={draftKey}
-              onChange={(e) => {
-                setDraftKey(e.target.value);
+              onChange={(event) => {
+                setDraftKey(event.target.value);
                 if (validationError) setValidationError(null);
               }}
               placeholder="Paste your AIza... key from Google AI Studio"
               autoComplete="off"
               spellCheck={false}
               data-lpignore="true"
-              className="w-full rounded-lg border border-black/[0.12] bg-white pl-4 pr-12 py-3 text-sm font-mono text-[#1d1d1f] placeholder:text-[#86868b] focus:border-[#0071e3] focus:outline-none focus:ring-2 focus:ring-[#0071e3]/20 transition-colors"
+              className={`w-full rounded-lg border pl-4 pr-12 py-3 text-sm font-mono focus:border-[#0071e3] focus:outline-none focus:ring-2 focus:ring-[#0071e3]/20 transition-colors ${colors.input}`}
             />
 
             <button
               type="button"
-              onClick={() => setShowKey((prev) => !prev)}
+              onClick={() => setShowKey((previous) => !previous)}
               aria-label={showKey ? "Hide API key" : "Show API key"}
-              className="absolute right-2.5 w-8 h-8 rounded-md text-[#6e6e73] hover:text-[#0071e3] hover:bg-black/[0.04] flex items-center justify-center transition-colors cursor-pointer"
+              className={`absolute right-2.5 w-8 h-8 rounded-md ${colors.body} hover:text-[#0071e3] ${colors.hover} flex items-center justify-center transition-colors cursor-pointer`}
             >
               {showKey ? (
                 <EyeOff className="w-4 h-4" aria-hidden="true" />
@@ -257,16 +318,16 @@ export function ApiKeyPanel({
           </div>
         </div>
 
-        {/* Cloudflare Turnstile CAPTCHA */}
+        {/* Cloudflare Turnstile */}
         <div className="flex flex-col gap-2">
-          <p className="text-xs font-medium text-[#424245]">
+          <p className={`text-xs font-medium ${colors.label}`}>
             Security verification
           </p>
 
           {TURNSTILE_SITE_KEY ? (
             <div className="min-h-[65px] flex items-center">
               <Turnstile
-                key={captchaWidgetKey}
+                key={`${captchaWidgetKey}-${theme}`}
                 siteKey={TURNSTILE_SITE_KEY}
                 onSuccess={(token) => {
                   setCaptchaToken(token);
@@ -278,11 +339,11 @@ export function ApiKeyPanel({
                 onError={() => {
                   setCaptchaToken("");
                   setValidationError(
-                    "CAPTCHA could not load. Please refresh the page and try again.",
+                    "CAPTCHA could not load. Please refresh the page and try again."
                   );
                 }}
                 options={{
-                  theme: "light",
+                  theme: isDark ? "dark" : "light",
                   size: "normal",
                 }}
               />
@@ -295,10 +356,11 @@ export function ApiKeyPanel({
           )}
         </div>
 
+        {/* Errors */}
         {validationError && (
           <div
             role="alert"
-            className="flex items-start gap-2.5 rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-200"
+            className="flex items-start gap-2.5 rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-400"
           >
             <AlertCircle
               className="w-4 h-4 text-red-400 mt-0.5 shrink-0"
@@ -308,10 +370,11 @@ export function ApiKeyPanel({
           </div>
         )}
 
+        {/* Success */}
         {validationSuccess && (
           <div
             role="status"
-            className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-200"
+            className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-400"
           >
             <CheckCircle2
               className="w-4 h-4 text-emerald-400 shrink-0"
@@ -321,6 +384,7 @@ export function ApiKeyPanel({
           </div>
         )}
 
+        {/* Submit */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <button
             type="submit"
@@ -330,7 +394,7 @@ export function ApiKeyPanel({
               !captchaToken ||
               !TURNSTILE_SITE_KEY
             }
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#1d1d1f] hover:bg-[#424245] disabled:bg-zinc-800 disabled:text-[#86868b] disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[42px] cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#1d1d1f] hover:bg-[#424245] disabled:bg-zinc-800 disabled:text-zinc-500 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[42px] cursor-pointer"
           >
             {isValidating ? (
               <>
@@ -347,31 +411,32 @@ export function ApiKeyPanel({
             )}
           </button>
 
-          <span className="text-xs text-[#86868b]">
+          <span className={`text-xs ${colors.muted}`}>
             Session memory only · Never saved to browser storage
           </span>
         </div>
       </form>
 
-      <div className="pt-4 border-t border-black/[0.08] flex items-start gap-2.5 text-xs text-[#6e6e73] leading-relaxed">
+      {/* Trust and billing notice */}
+      <div
+        className={`pt-4 border-t ${colors.divider} flex items-start gap-2.5 text-xs ${colors.body} leading-relaxed`}
+      >
         <ShieldCheck
-          className="w-4 h-4 text-[#6e6e73] mt-0.5 shrink-0"
+          className={`w-4 h-4 ${colors.body} mt-0.5 shrink-0`}
           aria-hidden="true"
         />
 
         <div className="flex flex-col gap-1">
           <p>
-            <strong className="text-[#424245] font-medium">
+            <strong className={`font-medium ${colors.label}`}>
               Trust &amp; billing notice:
             </strong>{" "}
             Your key is kept in browser memory for this tab only and sent over
             HTTPS to this app&apos;s backend solely to execute your Gemini TTS
             requests, then discarded immediately. It is never written to
             cookies,{" "}
-            <code className="font-mono text-[#424245]">
-              localStorage
-            </code>
-            , or any database.
+            <code className={`font-mono ${colors.label}`}>localStorage</code>,
+            or any database.
           </p>
 
           <p>
@@ -401,6 +466,9 @@ export function ApiKeyModal({
   onClearKey,
   onClose,
 }: ApiKeyModalProps) {
+  const theme = useAppTheme();
+  const isDark = theme === "dark";
+
   useEffect(() => {
     if (!isOpen) return;
 
@@ -421,12 +489,14 @@ export function ApiKeyModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-white/90 backdrop-blur-sm"
+          className={`fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm ${
+            isDark ? "bg-black/85" : "bg-white/90"
+          }`}
           role="dialog"
           aria-modal="true"
           aria-label="Gemini API key settings"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) onClose();
+          onClick={(event) => {
+            if (event.target === event.currentTarget) onClose();
           }}
         >
           <motion.div
@@ -434,7 +504,11 @@ export function ApiKeyModal({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.98 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="w-full max-w-xl rounded-lg border border-black/[0.12] bg-[#f5f5f7] p-6 sm:p-7 shadow-2xl"
+            className={`w-full max-w-xl rounded-lg border p-6 sm:p-7 shadow-2xl ${
+              isDark
+                ? "border-white/[0.12] bg-[#18181b] text-white shadow-black/50"
+                : "border-black/[0.12] bg-[#f5f5f7] text-[#1d1d1f]"
+            }`}
           >
             <ApiKeyPanel
               variant="modal"

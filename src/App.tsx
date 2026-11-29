@@ -48,58 +48,58 @@ const MODEL_OPTIONS: ReadonlyArray<{
   title: string;
   subtitle: string;
 }> = [
-  {
-    id: "gemini-3.8-flash-tts",
-    title: "3.8 Flash TTS",
-    subtitle: "Flagship expressive delivery",
-  },
-  {
-    id: "gemini-3.8-flash-lite-tts",
-    title: "3.8 Flash-Lite TTS",
-    subtitle: "Fast, lightweight synthesis",
-  },
-  {
-    id: "gemini-2.5-flash-preview-tts",
-    title: "2.5 Flash Preview TTS",
-    subtitle: "2.5 preview voice synthesis",
-  },
-];
+    {
+      id: "gemini-3.8-flash-tts",
+      title: "3.8 Flash TTS",
+      subtitle: "Flagship expressive delivery",
+    },
+    {
+      id: "gemini-3.8-flash-lite-tts",
+      title: "3.8 Flash-Lite TTS",
+      subtitle: "Fast, lightweight synthesis",
+    },
+    {
+      id: "gemini-2.5-flash-preview-tts",
+      title: "2.5 Flash Preview TTS",
+      subtitle: "2.5 preview voice synthesis",
+    },
+  ];
 
 const VOICE_OPTIONS: ReadonlyArray<{
   id: SupportedVoice;
   description: string;
 }> = [
-  { id: "Leda", description: "Youthful · Female" },
-  { id: "Achernar", description: "Soft · Female" },
-  { id: "Achird", description: "Friendly · Male" },
-  { id: "Algenib", description: "Gravelly · Male" },
-  { id: "Algieba", description: "Smooth · Male" },
-  { id: "Alnilam", description: "Firm · Male" },
-  { id: "Aoede", description: "Breezy · Female" },
-  { id: "Autonoe", description: "Bright · Female" },
-  { id: "Callirrhoe", description: "Easy-going · Female" },
-  { id: "Charon", description: "Informative · Male" },
-  { id: "Despina", description: "Smooth · Female" },
-  { id: "Enceladus", description: "Breathy · Male" },
-  { id: "Erinome", description: "Clear · Female" },
-  { id: "Fenrir", description: "Excitable · Male" },
-  { id: "Gacrux", description: "Mature · Female" },
-  { id: "Iapetus", description: "Clear · Male" },
-  { id: "Kore", description: "Firm · Female" },
-  { id: "Laomedeia", description: "Upbeat · Female" },
-  { id: "Orus", description: "Firm · Male" },
-  { id: "Puck", description: "Upbeat · Male" },
-  { id: "Pulcherrima", description: "Forward · Female" },
-  { id: "Rasalgethi", description: "Informative · Male" },
-  { id: "Sadachbia", description: "Lively · Male" },
-  { id: "Sadaltager", description: "Knowledgeable · Male" },
-  { id: "Schedar", description: "Even · Male" },
-  { id: "Sulafat", description: "Warm · Female" },
-  { id: "Umbriel", description: "Easy-going · Male" },
-  { id: "Vindemiatrix", description: "Gentle · Female" },
-  { id: "Zephyr", description: "Bright · Female" },
-  { id: "Zubenelgenubi", description: "Casual · Male" },
-];
+    { id: "Leda", description: "Youthful · Female" },
+    { id: "Achernar", description: "Soft · Female" },
+    { id: "Achird", description: "Friendly · Male" },
+    { id: "Algenib", description: "Gravelly · Male" },
+    { id: "Algieba", description: "Smooth · Male" },
+    { id: "Alnilam", description: "Firm · Male" },
+    { id: "Aoede", description: "Breezy · Female" },
+    { id: "Autonoe", description: "Bright · Female" },
+    { id: "Callirrhoe", description: "Easy-going · Female" },
+    { id: "Charon", description: "Informative · Male" },
+    { id: "Despina", description: "Smooth · Female" },
+    { id: "Enceladus", description: "Breathy · Male" },
+    { id: "Erinome", description: "Clear · Female" },
+    { id: "Fenrir", description: "Excitable · Male" },
+    { id: "Gacrux", description: "Mature · Female" },
+    { id: "Iapetus", description: "Clear · Male" },
+    { id: "Kore", description: "Firm · Female" },
+    { id: "Laomedeia", description: "Upbeat · Female" },
+    { id: "Orus", description: "Firm · Male" },
+    { id: "Puck", description: "Upbeat · Male" },
+    { id: "Pulcherrima", description: "Forward · Female" },
+    { id: "Rasalgethi", description: "Informative · Male" },
+    { id: "Sadachbia", description: "Lively · Male" },
+    { id: "Sadaltager", description: "Knowledgeable · Male" },
+    { id: "Schedar", description: "Even · Male" },
+    { id: "Sulafat", description: "Warm · Female" },
+    { id: "Umbriel", description: "Easy-going · Male" },
+    { id: "Vindemiatrix", description: "Gentle · Female" },
+    { id: "Zephyr", description: "Bright · Female" },
+    { id: "Zubenelgenubi", description: "Casual · Male" },
+  ];
 
 const TONE_PRESETS = [
   {
@@ -188,11 +188,12 @@ export default function App() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const [theme, setTheme] = useState<"light" | "dark">(() => {
-    if (typeof window === "undefined") return "light";
-    return window.localStorage.getItem("leda-theme") === "dark"
-      ? "dark"
-      : "light";
+  const [theme, setTheme] = useState<"dark" | "light">(() => {
+    if (typeof window === "undefined") return "dark";
+
+    return window.localStorage.getItem("leda-theme") === "light"
+      ? "light"
+      : "dark";
   });
 
   useEffect(() => {
@@ -790,11 +791,10 @@ export default function App() {
                                 onClick={() =>
                                   handleSelectModel(option.id)
                                 }
-                                className={`text-left rounded-lg border px-3.5 py-3 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-                                  isSelected
+                                className={`text-left rounded-lg border px-3.5 py-3 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${isSelected
                                     ? "border-[#0071e3]/80 bg-[#0071e3]/[0.08] text-[#1d1d1f]"
                                     : "border-black/[0.09] bg-white text-[#424245] hover:border-black/[0.18] hover:text-[#0071e3]"
-                                }`}
+                                  }`}
                               >
                                 <div className="flex items-center justify-between gap-2">
                                   <span className="text-xs font-semibold truncate text-[#1d1d1f]">
@@ -814,11 +814,10 @@ export default function App() {
                                 </p>
 
                                 <p
-                                  className={`text-[11px] mt-1.5 truncate ${
-                                    quotaInfo
+                                  className={`text-[11px] mt-1.5 truncate ${quotaInfo
                                       ? "text-amber-300 font-medium"
                                       : "text-[#6e6e73]"
-                                  }`}
+                                    }`}
                                 >
                                   {quotaInfo
                                     ? quotaInfo.isDailyQuota
@@ -1019,11 +1018,10 @@ export default function App() {
                                 onClick={() =>
                                   setStyle(preset.instruction)
                                 }
-                                className={`px-3 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                                  isSelected
+                                className={`px-3 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${isSelected
                                     ? "bg-[#1d1d1f] text-white border-[#1d1d1f]"
                                     : "bg-white border-black/[0.10] text-[#6e6e73] hover:text-[#0071e3] hover:border-black/[0.20]"
-                                }`}
+                                  }`}
                               >
                                 {preset.label}
                               </button>
@@ -1210,20 +1208,18 @@ export default function App() {
                                   >
                                     <div className="flex items-center gap-2">
                                       <Play
-                                        className={`w-3.5 h-3.5 shrink-0 ${
-                                          isActive
+                                        className={`w-3.5 h-3.5 shrink-0 ${isActive
                                             ? "text-[#0071e3]"
                                             : "text-[#86868b] group-hover:text-[#0071e3]"
-                                        }`}
+                                          }`}
                                         aria-hidden="true"
                                       />
 
                                       <span
-                                        className={`text-sm font-medium truncate ${
-                                          isActive
+                                        className={`text-sm font-medium truncate ${isActive
                                             ? "text-[#1d1d1f]"
                                             : "text-[#424245] group-hover:text-[#0071e3]"
-                                        }`}
+                                          }`}
                                       >
                                         {item.text}
                                       </span>
