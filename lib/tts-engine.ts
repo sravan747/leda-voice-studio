@@ -162,9 +162,6 @@ async function verifyTurnstileToken(
       throw new Error("Turnstile verification service unavailable.");
     }
 
-    // const result = await verificationResponse.json() as {
-    //   success?: boolean;
-    // };
     const result = await verificationResponse.json() as {
       success?: boolean;
       "error-codes"?: string[];
@@ -386,17 +383,106 @@ function createRequestScopedAiClient(
   });
 }
 
-function buildSpeakingInstruction(userStyle: string): string {
+export const EXPRESSION_LEVELS = [
+  "natural",
+  "expressive",
+  "vivid",
+] as const;
+
+export type ExpressionLevel = (typeof EXPRESSION_LEVELS)[number];
+
+export const DEFAULT_EXPRESSION_LEVEL: ExpressionLevel = "expressive";
+
+const ENHANCE_MODEL = "gemini-4-hydrogen";
+
+const VOCAL_CUE_REGEX =
+  /<(breath|laugh|chuckle|gasp|sigh|whisper|smile|yawn|cough)>/gi;
+
+const VOCAL_CUE_DESCRIPTIONS: Record<string, string> = {
+  breath: "take a soft, realistic breath at natural pauses",
+  laugh: "include a light, genuine chuckle or smile in the voice where humorous",
+  chuckle: "include a warm, subtle chuckle where lighthearted",
+  gasp: "give a brief, natural intake of surprise where unexpected",
+  sigh: "let out a gentle, quiet sigh on reflective or weary moments",
+  whisper: "drop momentarily into a soft, intimate hushed tone",
+  smile: "speak with a noticeable, warm smile in the voice",
+  yawn: "sound gently tired or sleepy on soft moments",
+  cough: "clear the throat lightly if appropriate",
+};
+
+const EXPRESSION_LEVEL_GUIDANCE: Record<ExpressionLevel, string> = {
+  natural:
+    "Keep the emotion subtle and grounded, with natural everyday rhythm, gentle warmth, and realistic pauses.",
+  expressive:
+    "Use noticeably expressive human emotion throughout: emphasize important words naturally, lift your pitch gently on questions and moments of surprise, slow down slightly on thoughtful or emotional phrases, add realistic breaths before turning points, and let your voice mirror the feeling of each sentence without sounding theatrical.",
+  vivid:
+    "Deliver a richly expressive, emotionally alive performance like an acclaimed storyteller or host: shape clear emotional contrast between calm, warm, surprised, and energetic phrases, lean naturally into key words with pitch and timing variation, let authentic smiles, breaths, or quiet sighs color emotional moments, and keep it genuinely human—never cheesy or cartoonish.",
+};
+
+export function isExpressionLevel(value: string): value is ExpressionLevel {
+  return (EXPRESSION_LEVELS as readonly string[]).includes(value);
+}
+
+function prepareTextForModel(
+  text: string,
+  model: SupportedModel,
+): { processedText: string; cueHints: string[] } {
+  const detectedSet = new Set<string>();
+  const matches = text.matchAll(VOCAL_CUE_REGEX);
+  for (const match of matches) {
+    const cue = match[1]?.toLowerCase();
+    if (cue && VOCAL_CUE_DESCRIPTIONS[cue]) {
+      detectedSet.add(cue);
+    }
+  }
+
+  const cueHints = Array.from(detectedSet).map(
+    (cue) => VOCAL_CUE_DESCRIPTIONS[cue],
+  );
+
+  // gemini-3.8-flash-tts natively performs inline vocal cue tags (<laugh>, <gasp>, <breath>, etc.).
+  if (model === "gemini-3.8-flash-tts") {
+    return { processedText: text, cueHints };
+  }
+
+  // Strip angle-bracket tags on lite/2.5 models so they are never pronounced literally,
+  // converting breath/sigh cues into light rhythmic pauses.
+  const processedText = text
+    .replace(VOCAL_CUE_REGEX, (_full, rawTag: string) => {
+      const tag = rawTag.toLowerCase();
+      if (tag === "breath" || tag === "sigh") {
+        return ", ";
+      }
+      return " ";
+    })
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/\s+([,.!?;:])/g, "$1")
+    .trim();
+
+  return { processedText, cueHints };
+}
+
+function buildSpeakingInstruction(
+  userStyle: string,
+  expressionLevel: ExpressionLevel = DEFAULT_EXPRESSION_LEVEL,
+  cueHints: string[] = [],
+): string {
   const cleaned = userStyle.trim();
+  const levelGuide = EXPRESSION_LEVEL_GUIDANCE[expressionLevel];
+  const cueGuide =
+    cueHints.length > 0
+      ? ` Where the passage calls for emotional beats, ${cueHints.join("; ")}.`
+      : "";
 
   if (!cleaned) {
-    return DEFAULT_SPEAKING_INSTRUCTION;
+    return `${DEFAULT_SPEAKING_INSTRUCTION} ${levelGuide}${cueGuide}`;
   }
 
   return (
     "Speak like a real, expressive human speaker—never mechanical or robotic. " +
     "Use natural conversational rhythm, realistic breathing and pauses, subtle pitch variation, " +
     "smooth sentence transitions, and natural emphasis on key words. " +
+    `${levelGuide}${cueGuide} ` +
     `Apply this delivery style faithfully without exaggerating or overacting: ${cleaned}`
   );
 }
@@ -824,7 +910,7 @@ function concatenateParsedWavChunks(
 
 function formatGeminiError(
   err: unknown,
-  modelUsed: SupportedModel | "validation",
+  modelUsed: SupportedModel | typeof ENHANCE_MODEL | "validation",
 ): {
   status: number;
   message: string;
@@ -1314,10 +1400,33 @@ export async function handleTtsRequest(
     return;
   }
 
-  const effectiveInstruction =
-    buildSpeakingInstruction(rawStyle);
+  const rawExpressionLevel =
+    typeof body.expressionLevel === "string" && body.expressionLevel.trim()
+      ? body.expressionLevel.trim().toLowerCase()
+      : DEFAULT_EXPRESSION_LEVEL;
 
-  const chunks = chunkTextNaturally(normalizedText);
+  if (!isExpressionLevel(rawExpressionLevel)) {
+    res.status(400).json({
+      error: `Unsupported expression level "${rawExpressionLevel}". Choose one of: ${EXPRESSION_LEVELS.join(", ")}.`,
+      code: "INVALID_EXPRESSION_LEVEL",
+      model: requestedModel,
+      voiceName: requestedVoice,
+    });
+    return;
+  }
+
+  const { processedText, cueHints } = prepareTextForModel(
+    normalizedText,
+    requestedModel,
+  );
+
+  const effectiveInstruction = buildSpeakingInstruction(
+    rawStyle,
+    rawExpressionLevel,
+    cueHints,
+  );
+
+  const chunks = chunkTextNaturally(processedText);
   const startedAt = Date.now();
 
   const ai = createRequestScopedAiClient(keyCheck.apiKey);
@@ -1363,6 +1472,7 @@ export async function handleTtsRequest(
       voiceName: requestedVoice,
       model: requestedModel,
       chunkCount: chunks.length,
+      expressionLevel: rawExpressionLevel,
       appliedStyle:
         rawStyle || "Natural conversation (default)",
     });
@@ -1384,6 +1494,127 @@ export async function handleTtsRequest(
       isDailyQuota: Boolean(isDailyQuota),
       model: requestedModel,
       voiceName: requestedVoice,
+    });
+  }
+}
+
+/**
+ * Inserts subtle, natural inline vocal expression cues into a script
+ * without rewriting or removing any of the user's words.
+ */
+export async function handleEnhanceExpressionRequest(
+  req: ApiRequestLike,
+  res: ApiResponseLike,
+): Promise<void> {
+  setSecurityResponseHeaders(res);
+
+  if (req.method !== "POST") {
+    res.status(405).json({ error: "Method not allowed." });
+    return;
+  }
+
+  if (!enforceRateLimit(req, res, "enhance-expression", 10, 60 * 1000)) {
+    return;
+  }
+
+  const captchaValid = await verifyTurnstileToken(req, res);
+  if (!captchaValid) {
+    return;
+  }
+
+  const keyCheck = extractAndValidateUserApiKey(req);
+  if (keyCheck.ok === false) {
+    res.status(keyCheck.status).json({
+      error: keyCheck.error,
+      code: keyCheck.code,
+    });
+    return;
+  }
+
+  let body: Record<string, unknown>;
+  try {
+    body = await readJsonBody(req);
+  } catch {
+    res.status(413).json({
+      error: "Request body exceeds the maximum allowed size.",
+      code: "PAYLOAD_TOO_LARGE",
+    });
+    return;
+  }
+
+  const rawText = typeof body.text === "string" ? body.text : "";
+  const rawStyle = typeof body.style === "string" ? body.style.trim() : "";
+  const rawLevel =
+    typeof body.expressionLevel === "string" && body.expressionLevel.trim()
+      ? body.expressionLevel.trim().toLowerCase()
+      : DEFAULT_EXPRESSION_LEVEL;
+
+  const expressionLevel: ExpressionLevel = isExpressionLevel(rawLevel)
+    ? rawLevel
+    : DEFAULT_EXPRESSION_LEVEL;
+
+  const normalizedText = normalizePreservingWording(rawText);
+  if (!normalizedText) {
+    res.status(400).json({
+      error: "Enter some text before adding automatic expressions.",
+      code: "EMPTY_TEXT",
+    });
+    return;
+  }
+
+  if (normalizedText.length > MAX_TEXT_LENGTH) {
+    res.status(400).json({
+      error: `Text exceeds the ${MAX_TEXT_LENGTH.toLocaleString()} character limit.`,
+      code: "TEXT_TOO_LONG",
+    });
+    return;
+  }
+
+  const ai = createRequestScopedAiClient(keyCheck.apiKey);
+
+  const systemInstruction = [
+    "You prepare scripts for natural, human-sounding Gemini Text-to-Speech.",
+    "STRICT RULES:",
+    "1. Preserve every single original word, meaning, and paragraph break from the user's text. Do NOT rewrite, summarize, translate, reorder, or delete any words.",
+    "2. Insert subtle, natural inline vocal cues and punctuation pauses ONLY where a real human speaker would breathe, hesitate, smile, chuckle, sigh, or react emotionally.",
+    "3. Allowed inline vocal cue tags (use sparingly, only when natural): <breath>, <laugh>, <gasp>, <sigh>.",
+    "4. You may also add tasteful em-dashes (—) or ellipses (...) for natural conversational pacing.",
+    `5. Intensity: ${expressionLevel === "vivid" ? "vivid and emotionally rich (but still believable and human)" : expressionLevel === "natural" ? "light and understated (mostly breaths and soft pauses)" : "expressive and warm (well-placed breaths, subtle emotional beats, natural pauses)"}.`,
+    rawStyle ? `6. Desired speaking style context: ${rawStyle}` : "",
+    "7. Output ONLY the enhanced script text itself. No explanations, no markdown code fences, and no surrounding quotes.",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  try {
+    const response = await ai.models.generateContent({
+      model: ENHANCE_MODEL,
+      contents: normalizedText,
+      config: {
+        systemInstruction,
+      },
+    });
+
+    const enhancedText = (response.text ?? "").trim();
+    if (!enhancedText) {
+      throw new Error("Could not generate expression cues for this text.");
+    }
+
+    const matches = enhancedText.match(VOCAL_CUE_REGEX) ?? [];
+    res.status(200).json({
+      enhancedText,
+      cueCount: matches.length,
+      model: ENHANCE_MODEL,
+    });
+  } catch (err: unknown) {
+    const { status, message, code } = formatGeminiError(err, ENHANCE_MODEL);
+    const safeMessage = message
+      .split(keyCheck.apiKey)
+      .join("[redacted]");
+    res.status(status).json({
+      error: safeMessage,
+      code,
+      model: ENHANCE_MODEL,
     });
   }
 }

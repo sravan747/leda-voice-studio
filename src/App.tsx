@@ -14,7 +14,9 @@ import {
   Play,
   Shield,
   Trash2,
+  Undo2,
   Volume2,
+  Wand2,
   X,
 } from "lucide-react";
 
@@ -25,6 +27,8 @@ import { LandingHero } from "./components/LandingHero";
 import { ExperienceSections } from "./components/ExperienceSections";
 
 import type {
+  EnhanceExpressionSuccess,
+  ExpressionLevel,
   GeneratedTake,
   GenerationStatus,
   ModelQuotaError,
@@ -148,6 +152,28 @@ const TONE_PRESETS = [
   },
 ] as const;
 
+const EXPRESSION_LEVEL_OPTIONS: ReadonlyArray<{
+  id: ExpressionLevel;
+  label: string;
+  hint: string;
+}> = [
+  { id: "natural", label: "Natural", hint: "Subtle conversational warmth" },
+  { id: "expressive", label: "Expressive", hint: "Lively emotion & natural pauses" },
+  { id: "vivid", label: "Vivid", hint: "Rich, dramatic vocal phrasing" },
+];
+
+const EXPRESSION_CUES: ReadonlyArray<{
+  label: string;
+  token: string;
+}> = [
+  { label: "Breath", token: "<breath> " },
+  { label: "Laugh", token: "<laugh> " },
+  { label: "Gasp", token: "<gasp> " },
+  { label: "Sigh", token: "<sigh> " },
+  { label: "Pause", token: " — " },
+  { label: "Trail off", token: "... " },
+];
+
 const SAMPLE_SCRIPTS = [
   {
     label: "Conversational",
@@ -213,6 +239,13 @@ export default function App() {
   );
 
   const [style, setStyle] = useState("");
+  const [expressionLevel, setExpressionLevel] =
+    useState<ExpressionLevel>("expressive");
+  const [isEnhancing, setIsEnhancing] = useState(false);
+  const [originalTextBackup, setOriginalTextBackup] = useState<string | null>(
+    null
+  );
+  const [enhanceNotice, setEnhanceNotice] = useState<string | null>(null);
   const [status, setStatus] = useState<GenerationStatus>("idle");
   const [progressNote, setProgressNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -311,7 +344,8 @@ export default function App() {
     targetText: string,
     targetStyle: string,
     targetModel: SupportedTtsModel,
-    targetVoice: SupportedVoice
+    targetVoice: SupportedVoice,
+    targetExpressionLevel: ExpressionLevel = expressionLevel
   ) => {
     if (!hasApiKey) {
       setIsSettingsOpen(true);
@@ -368,6 +402,7 @@ export default function App() {
           voice: targetVoice,
           text: cleanText,
           style: cleanStyle,
+          expressionLevel: targetExpressionLevel,
         }),
       });
 
@@ -443,6 +478,7 @@ export default function App() {
         appliedStyle:
           payload.appliedStyle ??
           (cleanStyle || "Natural conversation (default)"),
+        expressionLevel: payload.expressionLevel ?? targetExpressionLevel,
         voiceName: payload.voiceName,
         model: payload.model,
         audioUrl,
@@ -483,22 +519,27 @@ export default function App() {
       text,
       style,
       selectedModel,
-      selectedVoice
+      selectedVoice,
+      expressionLevel
     );
   };
 
   const handleRegenerate = async (take: GeneratedTake) => {
-    if (isGenerating) return;
+    if (isGenerating || isEnhancing) return;
+
+    const targetExpression = take.expressionLevel ?? expressionLevel;
 
     setText(take.text);
     setStyle(take.style);
     setSelectedVoice(take.voiceName);
+    setExpressionLevel(targetExpression);
 
     await synthesizeSpeech(
       take.text,
       take.style,
       selectedModel,
-      take.voiceName
+      take.voiceName,
+      targetExpression
     );
   };
 
@@ -538,6 +579,8 @@ export default function App() {
   const handleClearScript = () => {
     setText("");
     setError(null);
+    setOriginalTextBackup(null);
+    setEnhanceNotice(null);
 
     if (status === "error") {
       setStatus("idle");
@@ -552,11 +595,155 @@ export default function App() {
     setText(sample.text);
     setStyle(sample.style);
     setError(null);
+    setOriginalTextBackup(null);
+    setEnhanceNotice(null);
 
     if (status === "error") {
       setStatus("idle");
     }
 
+    textareaRef.current?.focus();
+  };
+
+  const insertExpressionCue = (token: string) => {
+    const textarea = textareaRef.current;
+
+    if (!textarea) {
+      setText((previous) => {
+        const separator =
+          previous.length > 0 && !/\s$/.test(previous) && !token.startsWith(" ")
+            ? " "
+            : "";
+        const next = `${previous}${separator}${token}`;
+        return next.slice(0, MAX_TEXT_LENGTH);
+      });
+      setEnhanceNotice(null);
+      return;
+    }
+
+    const start = textarea.selectionStart ?? text.length;
+    const end = textarea.selectionEnd ?? text.length;
+    const before = text.slice(0, start);
+    const after = text.slice(end);
+    const needsLeadingSpace =
+      before.length > 0 && !/\s$/.test(before) && !token.startsWith(" ");
+    const insertion = `${needsLeadingSpace ? " " : ""}${token}`;
+    const nextValue = `${before}${insertion}${after}`;
+
+    if (nextValue.length > MAX_TEXT_LENGTH) {
+      setError(
+        `Script exceeds the ${MAX_TEXT_LENGTH.toLocaleString()}-character limit.`
+      );
+      return;
+    }
+
+    setText(nextValue);
+    setError(null);
+    setEnhanceNotice(null);
+
+    requestAnimationFrame(() => {
+      const nextCursor = start + insertion.length;
+      textarea.focus();
+      textarea.setSelectionRange(nextCursor, nextCursor);
+    });
+  };
+
+  const handleEnhanceExpressions = async () => {
+    if (isEnhancing || isGenerating) return;
+
+    if (!hasApiKey) {
+      setIsSettingsOpen(true);
+      return;
+    }
+
+    if (!TURNSTILE_SITE_KEY) {
+      setError(
+        "CAPTCHA is not configured. Please contact the site administrator."
+      );
+      setStatus("error");
+      return;
+    }
+
+    if (!ttsCaptchaToken) {
+      setError(
+        "Please complete the security verification below before adding AI expression cues."
+      );
+      return;
+    }
+
+    if (!trimmedText) {
+      setError("Please enter or paste some text before adding expression cues.");
+      textareaRef.current?.focus();
+      return;
+    }
+
+    setError(null);
+    setEnhanceNotice(null);
+    setIsEnhancing(true);
+
+    try {
+      const response = await fetch("/api/enhance-expression", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-gemini-api-key": userApiKey,
+          "x-turnstile-token": ttsCaptchaToken,
+        },
+        body: JSON.stringify({
+          text: trimmedText,
+          style: style.trim(),
+          expressionLevel,
+        }),
+      });
+
+      const payload = (await response.json().catch(() => null)) as
+        | EnhanceExpressionSuccess
+        | TtsApiError
+        | null;
+
+      if (!response.ok) {
+        const message =
+          payload && "error" in payload && payload.error
+            ? payload.error
+            : `Unable to add expression cues (HTTP ${response.status}).`;
+
+        setError(message);
+        return;
+      }
+
+      if (!payload || !("enhancedText" in payload) || !payload.enhancedText) {
+        setError("The enhancement service returned an empty script.");
+        return;
+      }
+
+      setOriginalTextBackup(text);
+      setText(payload.enhancedText);
+      setEnhanceNotice(
+        payload.cueCount > 0
+          ? `Added ${payload.cueCount} expression ${
+              payload.cueCount === 1 ? "cue" : "cues"
+            }. Complete verification below when ready to generate.`
+          : "Refined phrasing cues. Complete verification below when ready to generate."
+      );
+    } catch {
+      setError(
+        "Unable to reach the expression enhancement service. Check your connection and try again."
+      );
+    } finally {
+      setIsEnhancing(false);
+      // Turnstile tokens are single-use. Reset so the next request gets a fresh token.
+      setTtsCaptchaToken("");
+      setTtsCaptchaWidgetKey((previous) => previous + 1);
+    }
+  };
+
+  const handleUndoEnhance = () => {
+    if (originalTextBackup === null) return;
+
+    setText(originalTextBackup);
+    setOriginalTextBackup(null);
+    setEnhanceNotice(null);
+    setError(null);
     textareaRef.current?.focus();
   };
 
@@ -569,7 +756,7 @@ export default function App() {
     ) {
       event.preventDefault();
 
-      if (!isGenerating && hasApiKey) {
+      if (!isGenerating && !isEnhancing && hasApiKey) {
         void handleGenerate();
       }
     }
@@ -927,6 +1114,10 @@ export default function App() {
                           onChange={(event) => {
                             setText(event.target.value);
 
+                            if (enhanceNotice) {
+                              setEnhanceNotice(null);
+                            }
+
                             if (error) {
                               setError(null);
                             }
@@ -936,10 +1127,11 @@ export default function App() {
                             }
                           }}
                           onKeyDown={handleTextareaKeyDown}
+                          disabled={isEnhancing}
                           rows={7}
                           maxLength={MAX_TEXT_LENGTH}
                           placeholder="Type or paste the text you want your selected voice to read aloud. Use punctuation and paragraph breaks for natural breathing..."
-                          className="w-full rounded-lg border border-black/[0.10] bg-white px-4 py-3.5 text-[15px] leading-relaxed text-[#1d1d1f] placeholder:text-[#86868b] focus:border-[#0071e3] focus:outline-none focus:ring-2 focus:ring-[#0071e3]/20 transition-colors resize-y min-h-[185px]"
+                          className="w-full rounded-lg border border-black/[0.10] bg-white px-4 py-3.5 text-[15px] leading-relaxed text-[#1d1d1f] placeholder:text-[#86868b] focus:border-[#0071e3] focus:outline-none focus:ring-2 focus:ring-[#0071e3]/20 transition-colors resize-y min-h-[185px] disabled:opacity-60"
                         />
 
                         <div className="flex items-center justify-between text-xs text-[#86868b]">
@@ -954,13 +1146,145 @@ export default function App() {
                           {text.length > 0 && (
                             <button
                               type="button"
+                              disabled={isEnhancing}
                               onClick={handleClearScript}
-                              className="text-[#6e6e73] hover:text-[#0071e3] transition-colors cursor-pointer"
+                              className="text-[#6e6e73] hover:text-[#0071e3] transition-colors cursor-pointer disabled:opacity-50"
                             >
                               Clear text
                             </button>
                           )}
                         </div>
+                      </div>
+
+                      {/* Expression & Vocal Cues */}
+                      <div
+                        id="expression-controls"
+                        className="pt-5 border-t border-black/[0.07] flex flex-col gap-3.5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-sm font-semibold text-[#1d1d1f]">
+                            Expression &amp; Vocal Cues
+                          </span>
+
+                          <div
+                            role="radiogroup"
+                            aria-label="Expression intensity"
+                            className="inline-flex items-center rounded-lg border border-black/[0.10] bg-white p-0.5 gap-0.5"
+                          >
+                            {EXPRESSION_LEVEL_OPTIONS.map((option) => {
+                              const isSelected = expressionLevel === option.id;
+
+                              return (
+                                <button
+                                  key={option.id}
+                                  type="button"
+                                  role="radio"
+                                  aria-checked={isSelected}
+                                  title={option.hint}
+                                  disabled={isGenerating || isEnhancing}
+                                  onClick={() => setExpressionLevel(option.id)}
+                                  className={`px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                                    isSelected
+                                      ? "bg-[#0071e3] text-white"
+                                      : "text-[#6e6e73] hover:text-[#0071e3]"
+                                  }`}
+                                >
+                                  {option.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-xs text-[#86868b] mr-1">
+                            Insert cue:
+                          </span>
+
+                          {EXPRESSION_CUES.map((cue) => (
+                            <button
+                              key={cue.label}
+                              type="button"
+                              disabled={isGenerating || isEnhancing}
+                              onClick={() => insertExpressionCue(cue.token)}
+                              className="px-2.5 py-1 text-xs font-medium rounded-md border border-black/[0.10] bg-white text-[#6e6e73] hover:text-[#0071e3] hover:border-[#0071e3]/40 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              + {cue.label}
+                            </button>
+                          ))}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <button
+                            type="button"
+                            onClick={handleEnhanceExpressions}
+                            disabled={
+                              isEnhancing ||
+                              isGenerating ||
+                              !trimmedText ||
+                              !ttsCaptchaToken ||
+                              !TURNSTILE_SITE_KEY
+                            }
+                            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg border border-[#0071e3]/40 bg-[#0071e3]/[0.08] text-[#0071e3] hover:bg-[#0071e3]/[0.14] transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            {isEnhancing ? (
+                              <>
+                                <Loader2
+                                  className="w-3.5 h-3.5 animate-spin"
+                                  aria-hidden="true"
+                                />
+                                Adding expressions...
+                              </>
+                            ) : (
+                              <>
+                                <Wand2
+                                  className="w-3.5 h-3.5"
+                                  aria-hidden="true"
+                                />
+                                Auto-add expressions (AI)
+                              </>
+                            )}
+                          </button>
+
+                          {originalTextBackup !== null && (
+                            <button
+                              type="button"
+                              onClick={handleUndoEnhance}
+                              disabled={isEnhancing || isGenerating}
+                              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-black/[0.10] bg-white text-[#6e6e73] hover:text-[#0071e3] transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+                            >
+                              <Undo2
+                                className="w-3.5 h-3.5"
+                                aria-hidden="true"
+                              />
+                              Undo
+                            </button>
+                          )}
+
+                          {!ttsCaptchaToken &&
+                            TURNSTILE_SITE_KEY &&
+                            !isEnhancing && (
+                              <span className="text-[11px] text-[#86868b]">
+                                Complete verification below to run AI cues.
+                              </span>
+                            )}
+                        </div>
+
+                        {enhanceNotice && (
+                          <p
+                            role="status"
+                            className="text-xs text-[#0071e3]"
+                          >
+                            {enhanceNotice}
+                          </p>
+                        )}
+
+                        <p className="text-[11px] text-[#86868b] leading-relaxed">
+                          Native vocal cue tags perform directly on{" "}
+                          <span className="font-mono">gemini-3.8-flash-tts</span>{" "}
+                          and automatically convert to smooth pauses and tone
+                          hints on 3.8 Flash-Lite and 2.5 Flash Preview.
+                        </p>
                       </div>
 
                       {/* Delivery Style */}
@@ -1114,6 +1438,7 @@ export default function App() {
                           type="submit"
                           disabled={
                             isGenerating ||
+                            isEnhancing ||
                             !trimmedText ||
                             !ttsCaptchaToken ||
                             !TURNSTILE_SITE_KEY

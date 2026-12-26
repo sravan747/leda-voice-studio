@@ -5,6 +5,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import {
+  handleEnhanceExpressionRequest,
   handleHealthRequest,
   handleTtsRequest,
   handleValidateKeyRequest,
@@ -51,15 +52,19 @@ async function startServer() {
 
   app.use(express.json({ limit: "256kb", strict: true }));
 
-  app.get("/api/health", (req: Request, res: Response) => {
+  app.all("/api/health", (req: Request, res: Response) => {
     handleHealthRequest(req, res);
   });
 
-  app.post("/api/validate-key", async (req: Request, res: Response) => {
+  app.all("/api/validate-key", async (req: Request, res: Response) => {
     await handleValidateKeyRequest(req, res);
   });
 
-  app.post("/api/tts", async (req: Request, res: Response) => {
+  app.all("/api/enhance-expression", async (req: Request, res: Response) => {
+    await handleEnhanceExpressionRequest(req, res);
+  });
+
+  app.all("/api/tts", async (req: Request, res: Response) => {
     await handleTtsRequest(req, res);
   });
 

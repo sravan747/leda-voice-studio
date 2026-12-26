@@ -1,10 +1,10 @@
-# Leda Voice Studio
+# Voicee Studio
 
-A minimalist, Apple-inspired AI Voice Studio powered by Google Gemini Text-to-Speech, permanently locked to the **Leda** voice with expressive natural-language speaking styles, real-time audio waveform playback, 24 kHz WAV export, and a strict **Bring Your Own Key (BYOK)** architecture.
+A minimalist, Apple-inspired AI Voice Studio powered by Google Gemini Text-to-Speech, featuring **30 selectable Gemini voices** (defaulting to **Leda**), expressive natural-language speaking styles, real-time audio waveform playback, 24 kHz WAV export, Cloudflare Turnstile verification, and a strict **Bring Your Own Key (BYOK)** architecture.
 
 ## Features
 
-- **Locked Leda Voice**: Permanently enforces `prebuiltVoiceConfig.voiceName = "Leda"` across all supported models.
+- **30 Gemini Voices (Leda Default)**: Choose from 30 supported Gemini prebuilt voices (defaulting to `Leda`) validated strictly on the server across all supported models.
 - **Explicit Model Switching**: Switch manually between `gemini-3.8-flash-tts`, `gemini-3.8-flash-lite-tts`, and `gemini-2.5-flash-preview-tts` with zero silent model fallback and zero automatic retries on exhausted quotas.
 - **Natural Human-Like Prosody**: Applies rich conversational delivery instructions out-of-band (`speechMetadata.style` on 3.8 models, structured delivery guidance on 2.5 preview) so speaking instructions are never read aloud.
 - **Long-Text Handling**: Preserves exact user wording and punctuation while splitting long passages along paragraph and sentence boundaries and assembling a single click-free 24 kHz 16-bit mono WAV file.
@@ -64,6 +64,8 @@ Because this application enforces strict BYOK, **no `GEMINI_API_KEY` environment
 | Variable | Required | Description |
 |---|---|---|
 | `APP_URL` | Optional | Public URL of the deployed app (set automatically by Vercel / hosting platform). |
+| `VITE_TURNSTILE_SITE_KEY` | Yes | Public Cloudflare Turnstile site key exposed to the browser widget. |
+| `TURNSTILE_SECRET_KEY` | Yes | Server-side Cloudflare Turnstile secret key used to verify single-use tokens. Never commit this value. |
 
 Never commit `.env` or `.env.*` files (except `.env.example`) to version control.
 
@@ -111,7 +113,7 @@ npm run build
 3. **Environment Variables**: No shared `GEMINI_API_KEY` is needed—end users enter their own keys in the UI. Optionally set `APP_URL` if desired.
 4. **Deploy**: Click **Deploy**. Vercel will serve the static Vite frontend from `dist/` and deploy `/api/tts`, `/api/validate-key`, and `/api/health` as serverless functions (with `maxDuration: 60` on `/api/tts` in `vercel.json`).
 5. **Post-Deploy Verification**:
-   - Visit `https://<your-deployment>.vercel.app/api/health` and confirm `{ "ok": true, "byok": true, "voice": "Leda" }`.
+   - Visit `https://<your-deployment>.vercel.app/api/health` and confirm `{ "ok": true, "byok": true }` along with the supported models and voices.
    - Open the app over HTTPS, review and accept the user agreement, enter your Gemini API key in Settings, verify key validation succeeds, generate speech, and download the resulting `.wav` file.
    - In Vercel Dashboard → Project → Firewall, configure rate limits for `/api/tts` and `/api/validate-key`; test the rules before public sharing. See [Vercel Firewall](https://vercel.com/docs/vercel-firewall) and [WAF rate limiting](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting).
 

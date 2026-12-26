@@ -36,11 +36,14 @@ export type SupportedVoice =
   | "Zephyr"
   | "Zubenelgenubi";
 
+export type ExpressionLevel = "natural" | "expressive" | "vivid";
+
 export interface GeneratedTake {
   id: string;
   text: string;
   style: string;
   appliedStyle: string;
+  expressionLevel?: ExpressionLevel;
   voiceName: SupportedVoice;
   model: SupportedTtsModel | string;
   audioUrl: string;
@@ -60,6 +63,13 @@ export interface TtsApiSuccess {
   model: SupportedTtsModel | string;
   chunkCount?: number;
   appliedStyle?: string;
+  expressionLevel?: ExpressionLevel;
+}
+
+export interface EnhanceExpressionSuccess {
+  enhancedText: string;
+  cueCount: number;
+  model: string;
 }
 
 export interface TtsApiError {
